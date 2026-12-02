@@ -29,32 +29,43 @@ cannot be batched blindly.
 | Jar entries identical | 92 / 92 |
 | Resources byte-identical | 31 / 31 |
 | Classes byte-identical | 8 / 61 |
-| Classes instruction-identical | 52 / 61 |
+| Classes instruction-identical | 55 / 61 |
 | Functional equivalence | identical (14-line probe report) |
 
 `byte-identical` trails `instruction-identical` because a class whose instructions
-match can still differ in its debug line table. Aligning that is a separate,
-mechanical step (see Method).
-
-## Remaining 8 classes
+match can still differ in its debug line table. Six classes are in exactly that
+state, and aligning them is not mechanical:
 
 ```
-DeluxeMenusConfig            118   many scattered guards
-Menu                          14
-PlayerListener                14   nested onClick guards are faithful
+Metrics$SingleLineChart    9 bytes   needs +62 lines in Metrics.java
+Metrics$1                  7 bytes   needs +78 lines
+UpdateChecker$1            5 bytes
+UpdateChecker$1$1          3 bytes
+ClickActionTask$1          1 byte
+DeluxeMenusConfig$2        1 byte
+```
+
+The offset is not uniform, so it is not one blank-block insertion: `Metrics.java`
+would need 78 extra lines spread through the file to put each nested class on the
+line the original used. That means reconstructing the original line layout, which
+the decompiled source does not preserve.
+
+## Remaining 6 classes
+
+```
+DeluxeMenusConfig            113   many scattered guards
 Metrics                       19   local slot numbering differs
-MenuHolder$1                  11
+Menu                          14   local slot numbering in removeCommand
+PlayerListener                14   nested onClick guards are faithful
 DeluxeMenusCommands           10   PlaceholderAPI overload picks a wider type
-MenuHolder                    10   index loop was decompiled as for-each
-ClickActionTask                3   switch default branch
+ClickActionTask                3   switch epilogue (javac folds it)
 ```
 
 Three hard shapes remain:
 
-- **Local slot numbering.** `Metrics` differs only in which slot a variable occupies
-  (`aload 5` vs `aload 8`). The original declared its locals in a different order;
-  matching it means reordering declarations, and the bytecode alone does not say
-  where each one started.
+- **Local slot numbering.** `Metrics` and `Menu.removeCommand` differ only in which
+  slot a variable occupies (`astore_1` vs `astore_3`). The original declared more
+  locals before the same statement; the bytecode does not say what they were.
 - **Decompiler nesting that is faithful.** `PlayerListener.onClick` is the case where
   converting `if (x instanceof Player) { ...whole body... }` to an early return made
   the diff *worse* (14 → 20). The nesting is what the baseline does; only its sibling
@@ -64,6 +75,18 @@ Three hard shapes remain:
   decompiled source passes a `Player`, so javac picks the `Player` overload and the
   call site differs. Restoring it needs the original intermediate variable, not just
   a cast at the call.
+
+## Converting a guard safely
+
+Nested guards cannot be flattened by hand reliably — five attempts broke the brace
+nesting. `tools/one_guard.py` converts exactly one guard per run: it finds the guard
+line, finds its matching close by brace depth, replaces the guard with an early exit,
+and dedents the body. Running it once per guard means each step can be compiled and
+checked on its own.
+
+```bash
+python tools/one_guard.py            # by default converts `if (!updating)`-style guards
+```
 
 ## Method
 
