@@ -50,19 +50,23 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 4 classes, 5 methods
+## Remaining 4 classes, 4 methods
 
 ```
 DeluxeMenusConfig        3 of 16 methods   loadMenuItems, getRequirements, d
-DeluxeMenusCommands      1 of 2  methods   onCommand
 ClickActionTask          1 of 2  methods   run
 Metrics                  0 of 13 methods  identical (line table only)
 ```
 
-`Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1`, `Metrics` and
-`DeluxeMenusConfig.loadMenu` reached full instruction parity. The remaining
-instruction diff is 5 methods in 3 classes; `Metrics` still differs at the byte
-level only through its debug line table.
+`Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1`, `Metrics`,
+`DeluxeMenusConfig.loadMenu` and `DeluxeMenusCommands` reached full instruction
+parity. The remaining instruction diff is 4 methods in 2 classes; `Metrics` still
+differs at the byte level only through its debug line table.
+
+`ClickActionTask.run` is down to one instruction: the baseline ends the method
+with `goto <return>` while javac folds our trailing `break` straight into
+`return`. Adding any statement after the switch changes the shape but not to the
+baseline's. Left as-is; it is the switch epilogue only.
 
 `DeluxeMenusConfig.getRequirements` is the one to be careful with: it is a
 24-case switch whose case targets move whenever any case body changes size, so
