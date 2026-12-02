@@ -32,7 +32,8 @@ public class DeluxeMenusCommands implements CommandExecutor {
    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
       if (args.length == 0) {
          this.plugin.sms(sender, "&6&lDeluxe&eMenus &fversion &e" + this.plugin.getDescription().getVersion());
-         this.plugin.sms(sender, "&7Created by &f" + String.join("&7,&f", this.plugin.getDescription().getAuthors()));
+          this.plugin.sms(sender, "&7Created by &f"
+             + String.join("&7,&f", this.plugin.getDescription().getAuthors()));
          return true;
       }
 
