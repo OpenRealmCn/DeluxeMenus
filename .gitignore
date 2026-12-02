@@ -3,6 +3,10 @@ build/
 run/
 !gradle/wrapper/gradle-wrapper.jar
 
+# The verify subproject spins up a real server.
+/verify/build/
+/verify/run/
+
 *.iml
 .idea/
 out/

@@ -23,11 +23,26 @@ Minecraft 1.8.8 插件工程模板：CodeMC NMS 仓库 + run-paper。
 ./gradlew test              # 只跑单元测试
 ./gradlew checkBytecodeVersion  # 单独校验 class file version 不超过 52
 ./gradlew runServer         # 下载 Paper 1.8.8 build 445 起服务端，自动加载本插件
+./gradlew :verify:runServer # 集成验证：起真服跑 NMS 断言，失败则构建失败
 ```
 
 `runServer` 的工作目录是 `run/`。任务会先生成 `run/eula.txt`（`eula=true`），否则 Paper 会拒绝启动。
 
 `gradle.properties` 里开了 configuration cache 和 parallel。若改了构建脚本后遇到行为异常，先 `./gradlew --stop` 清一次缓存。
+
+## 集成验证（`verify/` 子工程）
+
+单测只能覆盖纯逻辑，NMS 转换必须跑在真服务端上。`verify/` 是独立的 harness 插件，由 `:verify:runServer` 驱动：
+
+1. 先构建根工程 jar
+2. 起 Paper 1.8.8，把 jar 放进 `plugins/`
+3. harness 在服务端线程上调用 `serverVersion()` 和 `setDisplayName()`
+4. 断言 NBT 里的 `display` 标签、颜色码翻译、`Lore`
+5. 写 `harness-result.txt` 并按结果让 Gradle 成功或失败
+
+已验证它在断言被破坏时确实会失败（把期望值改成 `v9_9_R9`，得到 `failures=1` 且构建失败），不是只报成功。
+
+`sendTitle()` 不在覆盖范围内：它需要带活动 `playerConnection` 的真实 `CraftPlayer`，无网络连接造不出来。改动它之后应手动连服跑一次 `/nms188 title`。
 
 ## 插件命令
 
@@ -65,7 +80,8 @@ dependencies {
 - `src/main/java/com/supercat/nms188/NMS188Plugin.java` — 入口，启动时打印服务端 NMS 版本并按需绑定
 - `src/main/resources/plugin.yml` — `version` 由 Gradle 展开
 - `src/test/java/` — JUnit 5 单元测试
-- `.github/workflows/build.yml` — 推送到 `main` / PR 时跑 `./gradlew build`
+- `verify/` — 集成验证子工程，起真 Paper 1.8.8 跑 NMS 断言
+- `.github/workflows/build.yml` — 推送到 `main` / PR 时跑单元测试与字节码校验；集成验证需下载服务端，单独手动触发
 
 ## 可维护性护栏
 
@@ -75,7 +91,7 @@ dependencies {
 
 **单元测试**：所有不依赖服务端运行时的逻辑都放在 `util/` 下并覆盖。MockBukkit 最低只支持 1.13+，在 1.8.8 工程里不可用，所以测试策略是「把纯逻辑从 NMS 代码里挤出来」，而不是模拟服务端。
 
-**已知验证边界**：`NmsAccessor_v1_8_R3` 里依赖 `CraftPlayer` / `CraftItemStack` 的部分需要活的服务端对象，单测覆盖不到。已验证的是插件在真实 Paper 1.8.8 上启用、绑定 accessor、且日志无 `UnsupportedClassVersionError` / `NoClassDefFoundError`。改动这两个方法后应 `./gradlew runServer` 手动跑一次对应命令。
+**已知验证边界**：`sendTitle()` 需要带活动 `playerConnection` 的真实 `CraftPlayer`，没有网络连接就造不出来，所以只在 `javap` 层面核对过它的字节码引用（`CraftPlayer.getHandle`、`EntityPlayer.playerConnection`、`PlayerConnection.sendPacket`、`PacketPlayOutTitle` 两个构造器）都与 spigot-1.8.8 jar 的实际签名一致，`IChatBaseComponent` 的 JSON 构造部分由 `JsonText` 单测覆盖。其余 NMS 路径由 `./gradlew :verify:runServer` 在真服务端上覆盖。
 
 ## 关于根目录的反编译源码
 

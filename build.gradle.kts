@@ -31,6 +31,19 @@ dependencies {
     testImplementation("com.google.code.gson:gson:2.11.0")
 }
 
+// Lets the verify subproject compile against this project's plugin classes
+// without pulling in the compileOnly spigot artifact.
+configurations {
+    create("pluginJar") {
+        isCanBeConsumed = true
+        isCanBeResolved = false
+    }
+}
+
+artifacts {
+    add("pluginJar", tasks.named("jar"))
+}
+
 tasks {
     compileJava {
         // Spigot 1.8.8 loads only class files of version 52 or lower.
