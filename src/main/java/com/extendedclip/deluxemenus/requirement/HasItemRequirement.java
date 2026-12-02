@@ -1,6 +1,7 @@
 package com.extendedclip.deluxemenus.requirement;
 
 import com.extendedclip.deluxemenus.menu.MenuHolder;
+
 import org.bukkit.inventory.ItemStack;
 
 public class HasItemRequirement extends Requirement {
@@ -17,7 +18,6 @@ public class HasItemRequirement extends Requirement {
       if (this.invert) {
          return !holder.getViewer().getInventory().containsAtLeast(this.item, this.item.getAmount());
       }
-
       return holder.getViewer().getInventory().containsAtLeast(this.item, this.item.getAmount());
    }
 }

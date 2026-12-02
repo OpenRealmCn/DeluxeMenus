@@ -25,6 +25,8 @@ function Normalise([string]$text) {
             -replace '#\d+', '#' `
             -replace '(?<=^if[a-z_]*)\s+\d+', '' `
             -replace '(?<=^goto)\s+\d+', '' `
+            -replace '(?<=^default:)\s+\d+', '' `
+            -replace '^\s*-?\d+:\s*', '' `
             -replace '\s+\d+$', '' `
             -replace '^\d+(\s+\d+)+\s+', '' `
             -replace '\s+', ' ').Trim()
