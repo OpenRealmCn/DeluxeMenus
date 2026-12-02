@@ -23,8 +23,11 @@ public class ClickActionTask extends BukkitRunnable {
 
    public void run() {
       Player player = Bukkit.getServer().getPlayerExact(this.name);
-      if (player != null) {
-         switch (this.actionType) {
+      if (player == null) {
+         return;
+      }
+
+      switch (this.actionType) {
             case META:
                if (!DeluxeMenus.getInstance().getNms().hasPersistentMetaAPI() || DeluxeMenus.getInstance().getPersistentMetaHandler() == null) {
                   return;
@@ -145,7 +148,7 @@ public class ClickActionTask extends BukkitRunnable {
                } else {
                   player.playSound(player.getLocation(), sound, volume, pitch);
                }
+               break;
          }
-      }
    }
 }
