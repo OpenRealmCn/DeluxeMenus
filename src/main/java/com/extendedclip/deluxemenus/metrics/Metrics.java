@@ -374,11 +374,11 @@ public class Metrics {
       final String chartId;
 
       CustomChart(String chartId) {
-         if (chartId != null && !chartId.isEmpty()) {
-            this.chartId = chartId;
-         } else {
+         if (chartId == null || chartId.isEmpty()) {
             throw new IllegalArgumentException("ChartId cannot be null or empty!");
          }
+
+         this.chartId = chartId;
       }
 
       private JsonObject getRequestJsonObject() {
@@ -392,7 +392,6 @@ public class Metrics {
             }
 
             chart.add("data", data);
-            return chart;
          } catch (Throwable t) {
             if (Metrics.logFailedRequests) {
                Bukkit.getLogger().log(Level.WARNING, "Failed to get data for custom chart with id " + this.chartId, t);
@@ -400,6 +399,8 @@ public class Metrics {
 
             return null;
          }
+
+         return chart;
       }
 
       protected abstract JsonObject getChartData() throws Exception;
