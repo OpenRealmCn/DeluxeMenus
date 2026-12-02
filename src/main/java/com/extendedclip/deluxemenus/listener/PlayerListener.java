@@ -29,12 +29,14 @@ public class PlayerListener implements Listener {
    public void onCommandExecute(PlayerCommandPreprocessEvent event) {
       String cmd = event.getMessage().substring(1);
       Menu menu = Menu.getMenuByCommand(cmd.toLowerCase());
-      if (menu != null) {
-         if (!menu.registersCommand()) {
-            Player player = event.getPlayer();
-            menu.openMenu(player);
-            event.setCancelled(true);
-         }
+      if (menu == null) {
+         return;
+      }
+
+      if (!menu.registersCommand()) {
+         Player player = event.getPlayer();
+         menu.openMenu(player);
+         event.setCancelled(true);
       }
    }
 
@@ -48,15 +50,17 @@ public class PlayerListener implements Listener {
 
    @EventHandler
    public void onOpen(InventoryOpenEvent event) {
-      if (event.getPlayer() instanceof Player) {
-         Player player = (Player)event.getPlayer();
-         if (player.isSleeping()) {
-            event.setCancelled(true);
-         }
+      if (!(event.getPlayer() instanceof Player)) {
+         return;
+      }
 
-         if (Menu.inMenu(player)) {
-            Menu.closeMenu(player, true);
-         }
+      Player player = (Player)event.getPlayer();
+      if (player.isSleeping()) {
+         event.setCancelled(true);
+      }
+
+      if (Menu.inMenu(player)) {
+         Menu.closeMenu(player, true);
       }
    }
 
@@ -71,15 +75,17 @@ public class PlayerListener implements Listener {
 
    @EventHandler
    public void onClose(InventoryCloseEvent event) {
-      if (event.getPlayer() instanceof Player) {
-         Player player = (Player)event.getPlayer();
-         if (Menu.inMenu(player)) {
-            Menu.closeMenu(player, false);
-            Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
-               Menu.cleanInventory(player);
-               player.updateInventory();
-            }, 3L);
-         }
+      if (!(event.getPlayer() instanceof Player)) {
+         return;
+      }
+
+      Player player = (Player)event.getPlayer();
+      if (Menu.inMenu(player)) {
+         Menu.closeMenu(player, false);
+         Bukkit.getScheduler().runTaskLater(this.plugin, () -> {
+            Menu.cleanInventory(player);
+            player.updateInventory();
+         }, 3L);
       }
    }
 
