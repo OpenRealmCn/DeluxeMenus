@@ -103,28 +103,26 @@ public class MenuHolder implements InventoryHolder {
 
    public void refreshMenu() {
       Menu menu = this.getMenu();
-      if (menu != null && menu.getMenuItems() != null && menu.getMenuItems().size() > 0) {
-         this.setUpdating(true);
-         this.stopPlaceholderUpdate();
-         Bukkit.getScheduler().runTaskAsynchronously(DeluxeMenus.getInstance(), () -> {
-            Set<MenuItem> active = new HashSet<>();
+      if (menu == null || menu.getMenuItems() == null || menu.getMenuItems().size() <= 0) {
+         return;
+      }
 
-            for (int i = 0; i < this.getInventory().getSize(); i++) {
-               TreeMap<Integer, MenuItem> e = menu.getMenuItems().get(i);
-               if (e == null) {
-                  this.getInventory().setItem(i, null);
-               } else {
-                  boolean m = false;
+      this.setUpdating(true);
+      this.stopPlaceholderUpdate();
+      Bukkit.getScheduler().runTaskAsynchronously(DeluxeMenus.getInstance(), () -> {
+         Set<MenuItem> active = new HashSet<>();
 
-                  for (MenuItem item : e.values()) {
-                     if (item.hasViewRequirement()) {
-                        if (!item.getViewRequirements().evaluate(this)) {
-                           continue;
-                        }
+         for (int i = 0; i < this.getInventory().getSize(); i++) {
+            TreeMap<Integer, MenuItem> e = menu.getMenuItems().get(i);
+            if (e == null) {
+               this.getInventory().setItem(i, null);
+            } else {
+               boolean m = false;
 
-                        m = true;
-                        active.add(item);
-                        break;
+               for (MenuItem item : e.values()) {
+                  if (item.hasViewRequirement()) {
+                     if (!item.getViewRequirements().evaluate(this)) {
+                        continue;
                      }
 
                      m = true;
@@ -132,40 +130,44 @@ public class MenuHolder implements InventoryHolder {
                      break;
                   }
 
-                  if (!m) {
-                     this.getInventory().setItem(i, null);
+                  m = true;
+                  active.add(item);
+                  break;
+               }
+
+               if (!m) {
+                  this.getInventory().setItem(i, null);
+               }
+            }
+         }
+
+         if (active.isEmpty()) {
+            Menu.closeMenu(this.getViewer(), true);
+         }
+
+         Bukkit.getScheduler().runTask(DeluxeMenus.getInstance(), () -> {
+            boolean update = false;
+
+            for (MenuItem itemx : active) {
+               ItemStack iStack = itemx.getItemStack(this);
+               int slot = itemx.getSlot();
+               if (slot < menu.getSize()) {
+                  if (itemx.updatePlaceholders()) {
+                     update = true;
                   }
+
+                  this.getInventory().setItem(itemx.getSlot(), iStack);
                }
             }
 
-            if (active.isEmpty()) {
-               Menu.closeMenu(this.getViewer(), true);
+            this.setActiveItems(active);
+            if (update) {
+               this.startUpdatePlaceholdersTask();
             }
 
-            Bukkit.getScheduler().runTask(DeluxeMenus.getInstance(), () -> {
-               boolean update = false;
-
-               for (MenuItem itemx : active) {
-                  ItemStack iStack = itemx.getItemStack(this);
-                  int slot = itemx.getSlot();
-                  if (slot < menu.getSize()) {
-                     if (itemx.updatePlaceholders()) {
-                        update = true;
-                     }
-
-                     this.getInventory().setItem(itemx.getSlot(), iStack);
-                  }
-               }
-
-               this.setActiveItems(active);
-               if (update) {
-                  this.startUpdatePlaceholdersTask();
-               }
-
-               this.setUpdating(false);
-            });
+            this.setUpdating(false);
          });
-      }
+      });
    }
 
    public void stopPlaceholderUpdate() {
