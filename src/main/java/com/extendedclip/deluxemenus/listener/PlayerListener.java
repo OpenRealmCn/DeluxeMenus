@@ -33,11 +33,13 @@ public class PlayerListener implements Listener {
          return;
       }
 
-      if (!menu.registersCommand()) {
-         Player player = event.getPlayer();
-         menu.openMenu(player);
-         event.setCancelled(true);
+      if (menu.registersCommand()) {
+         return;
       }
+
+      Player player = event.getPlayer();
+      menu.openMenu(player);
+      event.setCancelled(true);
    }
 
    @EventHandler
@@ -91,85 +93,90 @@ public class PlayerListener implements Listener {
 
    @EventHandler(priority = EventPriority.LOW)
    public void onClick(InventoryClickEvent event) {
-      if (event.getWhoClicked() instanceof Player) {
-         Player player = (Player)event.getWhoClicked();
-         MenuHolder holder = Menu.getMenuHolder(player);
-         if (holder != null) {
-            if (holder.getMenu() == null) {
-               Menu.closeMenu(player, true);
-            }
+      if (!(event.getWhoClicked() instanceof Player)) {
+         return;
+      }
 
-            if (holder.isUpdating()) {
-               event.setCancelled(true);
-            } else {
-               event.setCancelled(true);
-               int slot = event.getRawSlot();
-               MenuItem item = holder.getItem(slot);
-               if (item != null && holder.getInventory().getItem(slot) != null) {
-                  if (item.getClickHandler() != null) {
-                     if (item.getClickRequirements() != null && !item.getClickRequirements().evaluate(holder)) {
-                        if (item.getClickRequirements().getDenyHandler() != null) {
-                           item.getClickRequirements().getDenyHandler().onClick(holder);
-                        }
-                     } else {
-                        item.getClickHandler().onClick(holder);
-                     }
-                  } else {
-                     if (event.isShiftClick() && event.isLeftClick() && item.getShiftLeftClickHandler() != null) {
-                        if (item.getShiftLeftClickRequirements() != null && !item.getShiftLeftClickRequirements().evaluate(holder)) {
-                           if (item.getShiftLeftClickRequirements().getDenyHandler() != null) {
-                              item.getShiftLeftClickRequirements().getDenyHandler().onClick(holder);
-                           }
+      Player player = (Player)event.getWhoClicked();
+      MenuHolder holder = Menu.getMenuHolder(player);
+      if (holder == null) {
+         return;
+      }
 
-                           return;
-                        }
+      if (holder.getMenu() == null) {
+         Menu.closeMenu(player, true);
+      }
 
-                        item.getShiftLeftClickHandler().onClick(holder);
-                     } else if (event.isShiftClick() && event.isRightClick() && item.getShiftRightClickHandler() != null) {
-                        if (item.getShiftRightClickRequirements() != null && !item.getShiftRightClickRequirements().evaluate(holder)) {
-                           if (item.getShiftRightClickRequirements().getDenyHandler() != null) {
-                              item.getShiftRightClickRequirements().getDenyHandler().onClick(holder);
-                           }
+      if (holder.isUpdating()) {
+         event.setCancelled(true);
+         return;
+      }
 
-                           return;
-                        }
-
-                        item.getShiftRightClickHandler().onClick(holder);
-                     } else if (event.getClick() == ClickType.LEFT && item.getLeftClickHandler() != null) {
-                        if (item.getLeftClickRequirements() != null && !item.getLeftClickRequirements().evaluate(holder)) {
-                           if (item.getLeftClickRequirements().getDenyHandler() != null) {
-                              item.getLeftClickRequirements().getDenyHandler().onClick(holder);
-                           }
-
-                           return;
-                        }
-
-                        item.getLeftClickHandler().onClick(holder);
-                     } else if (event.getClick() == ClickType.RIGHT && item.getRightClickHandler() != null) {
-                        if (item.getRightClickRequirements() != null && !item.getRightClickRequirements().evaluate(holder)) {
-                           if (item.getRightClickRequirements().getDenyHandler() != null) {
-                              item.getRightClickRequirements().getDenyHandler().onClick(holder);
-                           }
-
-                           return;
-                        }
-
-                        item.getRightClickHandler().onClick(holder);
-                     } else if (event.getClick() == ClickType.MIDDLE && item.getMiddleClickHandler() != null) {
-                        if (item.getMiddleClickRequirements() != null && !item.getMiddleClickRequirements().evaluate(holder)) {
-                           if (item.getMiddleClickRequirements().getDenyHandler() != null) {
-                              item.getMiddleClickRequirements().getDenyHandler().onClick(holder);
-                           }
-
-                           return;
-                        }
-
-                        item.getMiddleClickHandler().onClick(holder);
-                     }
+      event.setCancelled(true);
+      int slot = event.getRawSlot();
+      MenuItem item = holder.getItem(slot);
+      if (item != null && holder.getInventory().getItem(slot) != null) {
+            if (item.getClickHandler() != null) {
+               if (item.getClickRequirements() != null && !item.getClickRequirements().evaluate(holder)) {
+                  if (item.getClickRequirements().getDenyHandler() != null) {
+                     item.getClickRequirements().getDenyHandler().onClick(holder);
                   }
+               } else {
+                  item.getClickHandler().onClick(holder);
+               }
+            } else {
+               if (event.isShiftClick() && event.isLeftClick() && item.getShiftLeftClickHandler() != null) {
+                  if (item.getShiftLeftClickRequirements() != null && !item.getShiftLeftClickRequirements().evaluate(holder)) {
+                     if (item.getShiftLeftClickRequirements().getDenyHandler() != null) {
+                        item.getShiftLeftClickRequirements().getDenyHandler().onClick(holder);
+                     }
+
+                     return;
+                  }
+
+                  item.getShiftLeftClickHandler().onClick(holder);
+               } else if (event.isShiftClick() && event.isRightClick() && item.getShiftRightClickHandler() != null) {
+                  if (item.getShiftRightClickRequirements() != null && !item.getShiftRightClickRequirements().evaluate(holder)) {
+                     if (item.getShiftRightClickRequirements().getDenyHandler() != null) {
+                        item.getShiftRightClickRequirements().getDenyHandler().onClick(holder);
+                     }
+
+                     return;
+                  }
+
+                  item.getShiftRightClickHandler().onClick(holder);
+               } else if (event.getClick() == ClickType.LEFT && item.getLeftClickHandler() != null) {
+                  if (item.getLeftClickRequirements() != null && !item.getLeftClickRequirements().evaluate(holder)) {
+                     if (item.getLeftClickRequirements().getDenyHandler() != null) {
+                        item.getLeftClickRequirements().getDenyHandler().onClick(holder);
+                     }
+
+                     return;
+                  }
+
+                  item.getLeftClickHandler().onClick(holder);
+               } else if (event.getClick() == ClickType.RIGHT && item.getRightClickHandler() != null) {
+                  if (item.getRightClickRequirements() != null && !item.getRightClickRequirements().evaluate(holder)) {
+                     if (item.getRightClickRequirements().getDenyHandler() != null) {
+                        item.getRightClickRequirements().getDenyHandler().onClick(holder);
+                     }
+
+                     return;
+                  }
+
+                  item.getRightClickHandler().onClick(holder);
+               } else if (event.getClick() == ClickType.MIDDLE && item.getMiddleClickHandler() != null) {
+                  if (item.getMiddleClickRequirements() != null && !item.getMiddleClickRequirements().evaluate(holder)) {
+                     if (item.getMiddleClickRequirements().getDenyHandler() != null) {
+                        item.getMiddleClickRequirements().getDenyHandler().onClick(holder);
+                     }
+
+                     return;
+                  }
+
+                  item.getMiddleClickHandler().onClick(holder);
                }
             }
-         }
       }
    }
 }
