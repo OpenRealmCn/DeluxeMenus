@@ -101,8 +101,7 @@ public class DeluxeMenusCommands implements CommandExecutor {
          new ClickActionTask(target.getName(), action.getType(), ex).runTask(this.plugin);
          this.plugin.sms(sender, "&aAction executed for player: " + target.getName());
          return true;
-      } else {
-         if (args[0].equalsIgnoreCase("reload")) {
+      } else if (args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("deluxemenus.reload")) {
                this.plugin.sms(sender, "&cYou don't have permission to do that!");
                return true;
@@ -238,6 +237,5 @@ public class DeluxeMenusCommands implements CommandExecutor {
          }
 
          return true;
-      }
    }
 }
