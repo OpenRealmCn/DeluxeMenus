@@ -50,38 +50,41 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 3 classes, 2 methods
+## Where the work stands
 
-```
-DeluxeMenusConfig        1 of 16 methods   d
-ClickActionTask          0 of 2  methods  identical
-Metrics                  0 of 13 methods  identical (line table only)
-```
+Instruction level: every method in every class matches except
+`DeluxeMenusConfig.d()`, which is three instructions.
 
-Every method except `d()` now matches instruction for instruction.
-`getRequirements`, `loadMenuItems`, `ClickActionTask.run` and
-`DeluxeMenusCommands` were finished this round.
+Byte level: 8 of 61 classes are byte-identical. The other 53 differ only through
+their LineNumberTable, because the decompiled sources do not reproduce the
+original blank-line and comment layout. `tools/line_offsets.py` reports the
+per-method offset; `tools/align_lines.py` pads blank lines to close the gaps, but
+it only works where the two line tables have the same number of entries. They do
+not: the baseline records more entries in several methods, which means its source
+had statement boundaries ours does not, so padding alone cannot finish it.
 
-### Two shapes worth remembering
+### The PlaceholderAPI overload, solved
 
-**A lone missing `goto` at the end of a switch.** If the baseline's last case
-ends with `goto <after-switch>` and yours falls straight through, the baseline
-had an explicit `default:` branch. javac folds a trailing `break` away when the
-switch has no default; adding `default: break;` makes it emit the shared exit.
-This fixed both `ClickActionTask.run` and `getRequirements`.
+The last instruction-level difference outside `d()` was a Methodref:
+`setPlaceholders(OfflinePlayer, String)` upstream versus
+`setPlaceholders(Player, String)` here. Versions 2.11.5 through 2.12.3 all declare
+both overloads, so the old API cannot be pulled in to force the choice.
 
-**`iload / iinc / istore` on a counter.** That sequence is what javac produces
-for `required = required++`, not for `required++` (bare `iinc`) or
-`required = required + 1` (`iconst_1` / `iadd`). In `getRequirements` the
-upstream source is a no-op there, so the counter never advances and the minimum
-is always 0. That is what the jar does, so it stays.
+The fix is a compile-time stub in the existing `stubs` source set that declares
+only the `OfflinePlayer` forms, plus putting the stub output *first* on
+compileJava's classpath so it shadows the real class. javac then resolves exactly
+as the original build did. The stub is never packaged; the plugin links against
+the real PlaceholderAPI at runtime.
 
-What remains is `d()`, three instructions: the baseline opens with
-`aload_0 / getfield plugin / pop`, reading a field and discarding it. No legal
-Java statement produces that on its own — `x.y;` is only a statement when `y` is
-a call, and every assignment form emits `astore` rather than `pop`. Most likely
-the decompiler dropped a sibling statement. It is the only instruction-level
-difference left in the project.
+That is worth doing rather than skipping: it is a real constant-pool difference
+in the shipped jar, not a cosmetic one.
+
+### `d()` is the last instruction-level gap
+
+The baseline opens `d()` with `aload_0 / getfield plugin / pop`, reading a field
+and discarding it. No legal Java statement produces that on its own — `x.y;` is
+only a statement when `y` is a call, and every assignment form emits `astore`
+rather than `pop`. Most likely the decompiler dropped a sibling statement.
 
 ### Guard flattening can change behaviour, not just bytes
 
