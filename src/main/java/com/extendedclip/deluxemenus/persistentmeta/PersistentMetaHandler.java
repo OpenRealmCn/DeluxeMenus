@@ -3,8 +3,6 @@ package com.extendedclip.deluxemenus.persistentmeta;
 import com.extendedclip.deluxemenus.DeluxeMenus;
 import java.util.Arrays;
 import org.bukkit.NamespacedKey;
-
-
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -73,13 +71,11 @@ public class PersistentMetaHandler {
       if (nsk == null) {
          return false;
       }
-
       String value = String.join(" ", Arrays.asList(args).subList(3, args.length));
       if (value.toString().equalsIgnoreCase("null")) {
          player.getPersistentDataContainer().remove(nsk);
          return true;
       }
-
       switch (action) {
          case SET:
             if (persistentDataType == PersistentDataType.STRING) {
