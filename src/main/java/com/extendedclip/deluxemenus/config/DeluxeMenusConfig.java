@@ -779,31 +779,34 @@ public class DeluxeMenusConfig {
                            this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not specify a valid Material name");
                            break;
                         }
-
-                        if (c.contains(rPath + ".amount")) {
-                           item.setAmount(c.getInt(rPath + ".amount"));
-                           if (c.contains(rPath + ".data")) {
-                              item.setDurability((short)c.getInt(rPath + ".data"));
-                           }
-
-                           ItemMeta meta = item.getItemMeta();
-                           if (c.contains(rPath + ".name")) {
-                              meta.setDisplayName(c.getString(rPath + ".name"));
-                           }
-
-                           if (c.contains(rPath + ".lore")) {
-                              meta.setLore(c.getStringList(rPath + ".lore"));
-                           }
-
-                           item.setItemMeta(meta);
-                           invert = type == RequirementType.DOES_NOT_HAVE_ITEM;
-                           req = new HasItemRequirement(item, invert);
-                        } else {
-                           this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain an amount: entry");
-                        }
                      } else {
                         this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain a material: entry");
+                        break;
                      }
+
+                     if (c.contains(rPath + ".amount")) {
+                        item.setAmount(c.getInt(rPath + ".amount"));
+                     } else {
+                        this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain an amount: entry");
+                        break;
+                     }
+
+                     if (c.contains(rPath + ".data")) {
+                        item.setDurability((short)c.getInt(rPath + ".data"));
+                     }
+
+                     ItemMeta meta = item.getItemMeta();
+                     if (c.contains(rPath + ".name")) {
+                        meta.setDisplayName(c.getString(rPath + ".name"));
+                     }
+
+                     if (c.contains(rPath + ".lore")) {
+                        meta.setLore(c.getStringList(rPath + ".lore"));
+                     }
+
+                     item.setItemMeta(meta);
+                     invert = type == RequirementType.DOES_NOT_HAVE_ITEM;
+                     req = new HasItemRequirement(item, invert);
                      break;
                   case HAS_PERMISSION:
                   case DOES_NOT_HAVE_PERMISSION:
