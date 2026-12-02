@@ -15,3 +15,6 @@ run/
 *.iml
 .idea/
 out/
+
+# Extracted copy of the baseline jar, used by tools/cmp_methods.py
+/baseline-extract/
