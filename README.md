@@ -18,11 +18,18 @@ DeluxeMenus 1.13.3 的可构建复刻工程。产物与原版 1.13.3-Release jar
 ## 命令
 
 ```bash
-./gradlew build          # 编译 + 字节码校验，产出 build/libs/DeluxeMenus-<version>.jar
+./gradlew build          # 编译 + 单测 + 字节码校验，产出 build/libs/DeluxeMenus-<version>.jar
+./gradlew test           # 只跑单测
 ./gradlew runServer      # Paper 1.16.5 测试服，自动加载本插件
 ```
 
 `runServer` 工作目录是 `run/`，会自动写 `run/eula.txt`。
+
+`build` 依赖 `check`，`check` 依赖 `test`，所以单测在 `./gradlew build` 和 CI 里都会跑。
+
+单测覆盖那些不依赖服务端就能验的逻辑：`ActionType.getType` 的前缀匹配（`[meta]`/`[message]`、
+`[openmenu]`/`[openguimenu]` 这类有歧义的前缀是真实风险）、`InputResultRequirement` 的分支判断、
+`StringUtils.color` 的颜色转换。需要 Bukkit 运行时的行为由 `.verify` 的探针插件覆盖。
 
 ## 依赖
 
