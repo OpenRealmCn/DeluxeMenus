@@ -214,84 +214,90 @@ public class Menu extends Command {
 
       MenuHolder holder = new MenuHolder(viewer);
       holder.setTypedArgs(args);
-      if (this.handleOpenRequirements(holder)) {
-         Bukkit.getScheduler()
-            .runTaskAsynchronously(
-               DeluxeMenus.getInstance(),
-               () -> {
-                  Set<MenuItem> activeItems = new HashSet<>();
+      if (!(this.handleOpenRequirements(holder))) {
+         return;
+      }
 
-                  for (Entry<Integer, TreeMap<Integer, MenuItem>> entry : this.items.entrySet()) {
-                     for (MenuItem item : entry.getValue().values()) {
-                        if (!item.hasViewRequirement()) {
-                           activeItems.add(item);
-                           break;
-                        }
+      Bukkit.getScheduler()
+         .runTaskAsynchronously(
+            DeluxeMenus.getInstance(),
+            () -> {
+               Set<MenuItem> activeItems = new HashSet<>();
 
+               for (Entry<Integer, TreeMap<Integer, MenuItem>> entry : this.items.entrySet()) {
+                  for (MenuItem item : entry.getValue().values()) {
+                     if (item.hasViewRequirement()) {
                         if (item.getViewRequirements().evaluate(holder)) {
                            activeItems.add(item);
                            break;
                         }
-                     }
-                  }
-
-                  if (!activeItems.isEmpty()) {
-                     holder.setMenuName(this.menuName);
-                     holder.setActiveItems(activeItems);
-                     if (this.openHandler != null) {
-                        this.openHandler.onClick(holder);
-                     }
-
-                     String title = holder.setPlaceholders(this.menuTitle);
-                     Inventory inventory;
-                     if (this.type != null) {
-                        inventory = Bukkit.createInventory(holder, this.type, title);
                      } else {
-                        inventory = Bukkit.createInventory(holder, this.size, title);
+                        activeItems.add(item);
+                        break;
                      }
-
-                     holder.setInventory(inventory);
-                     boolean update = false;
-
-                     for (MenuItem item : activeItems) {
-                        ItemStack iStack = item.getItemStack(holder);
-                        if (iStack != null) {
-                           if (DeluxeMenus.getInstance().getNms().isAvailable()) {
-                              iStack = DeluxeMenus.getInstance().getNms().getAccessor().setTag(iStack, "DM");
-                           }
-
-                           int slot = item.getSlot();
-                           if (slot >= this.size) {
-                              DeluxeMenus.getInstance()
-                                 .getLogger()
-                                 .warning("Item set to slot " + slot + " for menu: " + this.menuName + " exceeds the inventory size!");
-                              DeluxeMenus.getInstance().getLogger().warning("This item will not be added to the menu!");
-                           } else {
-                              if (item.updatePlaceholders()) {
-                                 update = true;
-                              }
-
-                              inventory.setItem(item.getSlot(), iStack);
-                           }
-                        }
-                     }
-
-                     boolean updatePlaceholders = update;
-                     Bukkit.getScheduler().runTask(DeluxeMenus.getInstance(), () -> {
-                        if (inMenu(holder.getViewer())) {
-                           closeMenu(holder.getViewer(), false);
-                        }
-
-                        viewer.openInventory(inventory);
-                        holders.add(holder);
-                        if (updatePlaceholders) {
-                           holder.startUpdatePlaceholdersTask();
-                        }
-                     });
                   }
                }
-            );
-      }
+
+               if (activeItems.isEmpty()) {
+                  return;
+               }
+
+               holder.setMenuName(this.menuName);
+               holder.setActiveItems(activeItems);
+               if (this.openHandler != null) {
+                  this.openHandler.onClick(holder);
+               }
+
+               String title = holder.setPlaceholders(this.menuTitle);
+               Inventory inventory;
+               if (this.type != null) {
+                  inventory = Bukkit.createInventory(holder, this.type, title);
+               } else {
+                  inventory = Bukkit.createInventory(holder, this.size, title);
+               }
+
+               holder.setInventory(inventory);
+               boolean update = false;
+
+               for (MenuItem item : activeItems) {
+                  ItemStack iStack = item.getItemStack(holder);
+                  if (iStack == null) {
+                     continue;
+                  }
+
+                  if (DeluxeMenus.getInstance().getNms().isAvailable()) {
+                     iStack = DeluxeMenus.getInstance().getNms().getAccessor().setTag(iStack, "DM");
+                  }
+
+                  int slot = item.getSlot();
+                  if (slot >= this.size) {
+                     DeluxeMenus.getInstance()
+                        .getLogger()
+                        .warning("Item set to slot " + slot + " for menu: " + this.menuName + " exceeds the inventory size!");
+                     DeluxeMenus.getInstance().getLogger().warning("This item will not be added to the menu!");
+                  } else {
+                     if (item.updatePlaceholders()) {
+                        update = true;
+                     }
+
+                     inventory.setItem(item.getSlot(), iStack);
+                  }
+               }
+
+               boolean updatePlaceholders = update;
+               Bukkit.getScheduler().runTask(DeluxeMenus.getInstance(), () -> {
+                  if (inMenu(holder.getViewer())) {
+                     closeMenu(holder.getViewer(), false);
+                  }
+
+                  viewer.openInventory(inventory);
+                  holders.add(holder);
+                  if (updatePlaceholders) {
+                     holder.startUpdatePlaceholdersTask();
+                  }
+               });
+            }
+         );
    }
 
    public String getMenuTitle() {
@@ -403,21 +409,22 @@ public class Menu extends Command {
 
    public static void closeMenu(Player p, boolean close, boolean executeCloseActions) {
       MenuHolder holder = getMenuHolder(p);
-      if (holder != null) {
-         holder.stopPlaceholderUpdate();
-         if (executeCloseActions && holder.getMenu().getCloseHandler() != null) {
-            holder.getMenu().getCloseHandler().onClick(holder);
-         }
-
-         if (close) {
-            Bukkit.getScheduler().runTask(DeluxeMenus.getInstance(), () -> {
-               p.closeInventory();
-               cleanInventory(p);
-            });
-         }
-
-         holders.remove(holder);
+      if (holder == null) {
+         return;
       }
+      holder.stopPlaceholderUpdate();
+      if (executeCloseActions && holder.getMenu().getCloseHandler() != null) {
+         holder.getMenu().getCloseHandler().onClick(holder);
+      }
+
+      if (close) {
+         Bukkit.getScheduler().runTask(DeluxeMenus.getInstance(), () -> {
+            p.closeInventory();
+            cleanInventory(p);
+         });
+      }
+
+      holders.remove(holder);
    }
 
    public static void closeMenuForShutdown(Player p) {
