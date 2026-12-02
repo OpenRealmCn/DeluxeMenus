@@ -52,73 +52,60 @@ the decompiled source does not preserve.
 
 ## Where the work stands
 
-Three levels, each stricter than the last. Run the tools rather than trusting
-prose:
+Four levels. The lower two parse the class files directly rather than going
+through javap text, which is what makes the numbers trustworthy.
 
 ```
-python tools/parity_report.py               # resources, bytes, instructions
-python tools/cmp_nodebug.py --all --no-pool # code only, debug tables removed
+python tools/parity_report.py               # all four levels
+python tools/cmp_code_bytes.py --detail     # raw instruction bytes per method
 ```
 
 ```
 resources byte-identical      : 31 / 31
-classes code-identical        : 58 / 61   (debug tables and pool order ignored)
+classes code-identical        : 58 / 61
 classes instructions ok       : 59 / 61
 classes byte-identical        :  8 / 61
 ```
 
-The debug-stripped comparison is the one that answers "is the code the same".
-It removes LineNumberTable, LocalVariableTable, StackMapTable and SourceFile,
-then compares the pool contents and the bytecode. `--no-pool` also drops the pool
-itself, because pool indices are assigned in first-reference order and shift
-whenever methods are ordered differently — that is not code difference.
+`cmp_code_bytes.py` is the strongest check here: it extracts each Code
+attribute's instruction array from both class files and compares those bytes
+with nothing interpreted. 57 classes match at that level. The four that do not
+are `DeluxeMenusCommands` (one local slot), `DeluxeMenusConfig` (`d()`'s five
+extra bytes), `UpdateChecker` and `StringUtils` (pool indices inside operands —
+resolving them makes both match, which `cmp_nodebug --no-pool` confirms).
 
-### `$SwitchMap` ordering, and how to control it
+So there is exactly **one real code difference in the project**: `d()`.
 
-`InputResultRequirement.evaluate` had two switches over the same enum, the
-numeric one nested in the outer switch's `default:`. javac fills the synthetic
-`$SwitchMap` in the order it visits switches, and for a nested switch it visits
-the inner one first, so ours got the numeric cases at indices 1-5 where upstream
-has the string cases at 1-6.
+### Why the byte count stays at 8 of 61
 
-Three throwaway classes pinned the rule:
+Parsing the class files explains the other 52 completely. Their constant pools
+hold the same entries in the same textual form; what differs is
+
+- LineNumberTable content, and
+- LocalVariableTable content,
+
+plus, in a handful of classes, the order pool entries were interned. All three
+describe the original source layout — which lines statements sat on, which name a
+local had, in what order the compiler first met a reference. None can be derived
+from the decompiled source, and the two that can (blank lines, a variable's name)
+were already aligned where the table shapes allow.
+
+`tools/pad_methods.py` can move a method's start line but cannot add or remove a
+table entry, and where entry counts differ it is statement boundaries that
+differ, not spacing.
+
+### What the remaining differences are, precisely
 
 ```
-nested switch (inner inside default)   -> inner first   C, A, B
-two switches written in sequence       -> source order  A, B, C
-one switch                             -> source order  A, B, C
+DeluxeMenusConfig.d()         23 vs 18 code bytes: the aload_0/getfield/pop
+                              prologue. No legal Java statement produces it.
+DeluxeMenusCommands.onCommand one local: slot 8 here, 9 upstream. Equal
+                              instruction counts; upstream's javac allocated
+                              differently after `placeholder`'s scope ended.
+Metrics                        InnerClasses lists nested classes in reverse
+                              declaration order; upstream declared them in a
+                              different order.
 ```
-
-The baseline has `ireturn` at 157 straight into the second switch at 158 — the
-sibling shape. Rewritten as `switch { ... default: break; }`, then the integer
-parse, then the numeric switch, and both the class and its `$1` now match.
-
-### What is left, and why
-
-```
-DeluxeMenusCommands   local slot 8 here vs 9 upstream; instruction counts equal
-DeluxeMenusConfig     d()'s three-instruction prologue
-Metrics               InnerClasses ordering
-```
-
-`DeluxeMenusCommands`: upstream leaves `Menu menu` in slot 9 where we reuse
-slot 8 after `placeholder`'s scope ends. A minimal test shows this javac *does*
-reuse slots in that shape, so upstream was built with a javac whose allocation
-differed. Not reachable from source.
-
-`DeluxeMenusConfig.d()`: the `aload_0 / getfield / pop` prologue no legal Java
-statement produces.
-
-`Metrics`: the `InnerClasses` attribute lists nested classes in first-reference
-order; upstream lists `AdvancedBarChart` first, we list `SingleLineChart`.
-Reordering the declarations would move every line number in the file, so it was
-left alone.
-
-### What the remaining byte differences are
-
-`tools/cmp_nodebug.py` without `--no-pool` shows the rest is pool ordering, and
-the debug-table gap below it. None of it changes behaviour: the 14-line runtime
-probe in `.verify` reports the same plugin state for both jars.
 
 ### The PlaceholderAPI overload, solved
 
