@@ -89,18 +89,18 @@ public class DeluxeMenusCommands implements CommandExecutor {
          if (!action.checkChance(holder)) {
             this.plugin.sms(sender, "&cThe chance for this action determined the action should not execute!");
             return true;
-         } else {
-            String ex = PlaceholderAPI.setPlaceholders(target, action.getExecutable());
-            if (action.hasDelay()) {
-               new ClickActionTask(target.getName(), action.getType(), ex).runTaskLater(this.plugin, action.getDelay(holder));
-               this.plugin.sms(sender, "&aAction set to be executed in " + action.getDelay(holder) + " ms.");
-               return true;
-            } else {
-               new ClickActionTask(target.getName(), action.getType(), ex).runTask(this.plugin);
-               this.plugin.sms(sender, "&aAction executed for player: " + target.getName());
-               return true;
-            }
          }
+
+         String ex = PlaceholderAPI.setPlaceholders(target, action.getExecutable());
+         if (action.hasDelay()) {
+            new ClickActionTask(target.getName(), action.getType(), ex).runTaskLater(this.plugin, action.getDelay(holder));
+            this.plugin.sms(sender, "&aAction set to be executed in " + action.getDelay(holder) + " ms.");
+            return true;
+         }
+
+         new ClickActionTask(target.getName(), action.getType(), ex).runTask(this.plugin);
+         this.plugin.sms(sender, "&aAction executed for player: " + target.getName());
+         return true;
       } else {
          if (args[0].equalsIgnoreCase("reload")) {
             if (!sender.hasPermission("deluxemenus.reload")) {

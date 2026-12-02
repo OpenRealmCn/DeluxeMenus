@@ -135,9 +135,11 @@ public class Metrics {
 
       for (Metrics.CustomChart customChart : this.charts) {
          JsonObject chart = customChart.getRequestJsonObject();
-         if (chart != null) {
-            customCharts.add(chart);
+         if (chart == null) {
+            continue;
          }
+
+         customCharts.add(chart);
       }
 
       data.add("customCharts", customCharts);
