@@ -116,9 +116,10 @@ public class Metrics {
          public void run() {
             if (!Metrics.this.plugin.isEnabled()) {
                timer.cancel();
-            } else {
-               Bukkit.getScheduler().runTask(Metrics.this.plugin, () -> Metrics.this.submitData());
+               return;
             }
+
+            Bukkit.getScheduler().runTask(Metrics.this.plugin, () -> Metrics.this.submitData());
          }
       }, 300000L, 1800000L);
    }
