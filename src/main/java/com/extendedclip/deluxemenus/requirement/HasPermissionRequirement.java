@@ -2,6 +2,7 @@ package com.extendedclip.deluxemenus.requirement;
 
 import com.extendedclip.deluxemenus.menu.MenuHolder;
 
+
 public class HasPermissionRequirement extends Requirement {
    private final String perm;
    private final boolean invert;
@@ -17,7 +18,6 @@ public class HasPermissionRequirement extends Requirement {
       if (this.invert) {
          return !holder.getViewer().hasPermission(check);
       }
-
       return holder.getViewer().hasPermission(check);
    }
 }

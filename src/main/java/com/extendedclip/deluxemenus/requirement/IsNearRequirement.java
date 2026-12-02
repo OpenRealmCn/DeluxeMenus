@@ -3,6 +3,7 @@ package com.extendedclip.deluxemenus.requirement;
 import com.extendedclip.deluxemenus.menu.MenuHolder;
 import org.bukkit.Location;
 
+
 public class IsNearRequirement extends Requirement {
    private final Location location;
    private final int distance;
@@ -19,12 +20,10 @@ public class IsNearRequirement extends Requirement {
       if (holder.getViewer() == null) {
          return false;
       }
-
       boolean withinRange = false;
       if (holder.getViewer().getWorld().getName().equals(this.location.getWorld().getName())) {
          withinRange = holder.getViewer().getLocation().distance(this.location) < this.distance;
       }
-
       return this.invert ? !withinRange : withinRange;
    }
 }

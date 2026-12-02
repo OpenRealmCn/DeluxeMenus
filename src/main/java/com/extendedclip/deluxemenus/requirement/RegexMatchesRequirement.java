@@ -3,6 +3,8 @@ package com.extendedclip.deluxemenus.requirement;
 import com.extendedclip.deluxemenus.menu.MenuHolder;
 import java.util.regex.Pattern;
 
+
+
 public class RegexMatchesRequirement extends Requirement {
    private final Pattern pattern;
    private final String input;
@@ -20,7 +22,6 @@ public class RegexMatchesRequirement extends Requirement {
       if (this.invert) {
          return !this.pattern.matcher(holder.setPlaceholders(toCheck)).find();
       }
-
       return this.pattern.matcher(holder.setPlaceholders(toCheck)).find();
    }
 }
