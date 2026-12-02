@@ -1,6 +1,8 @@
 package com.supercat.nms188.nms.v1_8_R3;
 
 import com.supercat.nms188.nms.NmsAccessor;
+import com.supercat.nms188.util.JsonText;
+import com.supercat.nms188.util.ServerVersion;
 import net.minecraft.server.v1_8_R3.IChatBaseComponent;
 import net.minecraft.server.v1_8_R3.NBTTagCompound;
 import net.minecraft.server.v1_8_R3.NBTTagList;
@@ -57,42 +59,11 @@ public final class NmsAccessor_v1_8_R3 implements NmsAccessor {
 
     @Override
     public String serverVersion() {
-        return Bukkit.getServer().getClass().getPackage().getName().split("\\.")[3];
+        return ServerVersion.nmsVersionOf(Bukkit.getServer().getClass().getPackage().getName());
     }
 
     private static IChatBaseComponent component(String legacyText) {
         String plain = ChatColor.translateAlternateColorCodes('&', legacyText);
-        return IChatBaseComponent.ChatSerializer.a("{\"text\":\"" + escapeJson(plain) + "\"}");
-    }
-
-    private static String escapeJson(String input) {
-        StringBuilder out = new StringBuilder(input.length() + 16);
-        for (int i = 0; i < input.length(); i++) {
-            char c = input.charAt(i);
-            switch (c) {
-                case '"':
-                    out.append("\\\"");
-                    break;
-                case '\\':
-                    out.append("\\\\");
-                    break;
-                case '\n':
-                    out.append("\\n");
-                    break;
-                case '\r':
-                    out.append("\\r");
-                    break;
-                case '\t':
-                    out.append("\\t");
-                    break;
-                default:
-                    if (c < 0x20) {
-                        out.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        out.append(c);
-                    }
-            }
-        }
-        return out.toString();
+        return IChatBaseComponent.ChatSerializer.a(JsonText.chatComponent(plain));
     }
 }
