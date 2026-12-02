@@ -728,11 +728,11 @@ public class DeluxeMenusConfig {
 
             for (int slot : slots) {
                TreeMap<Integer, MenuItem> slotPriorityMap;
-               if (menuItems.containsKey(slot) && menuItems.get(slot) != null) {
-                  slotPriorityMap = menuItems.get(slot);
-               } else {
+               if (!menuItems.containsKey(slot) || menuItems.get(slot) == null) {
                   slotPriorityMap = new TreeMap<>();
                   menuItems.put(slot, slotPriorityMap);
+               } else {
+                  slotPriorityMap = menuItems.get(slot);
                }
 
                MenuItem clone = menuItem.clone();
