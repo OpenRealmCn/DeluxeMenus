@@ -90,15 +90,15 @@ public class MenuHolder implements InventoryHolder {
    }
 
    public String setPlaceholders(String string) {
-      if (this.typedArgs != null && !this.typedArgs.isEmpty()) {
-         for (Entry<String, String> entry : this.typedArgs.entrySet()) {
-            string = string.replace("{" + entry.getKey() + "}", entry.getValue());
-         }
-
-         return this.getViewer() == null ? string : PlaceholderAPI.setPlaceholders(this.getViewer(), string);
-      } else {
+      if (this.typedArgs == null || this.typedArgs.isEmpty()) {
          return this.getViewer() == null ? string : PlaceholderAPI.setPlaceholders(this.getViewer(), string);
       }
+
+      for (Entry<String, String> entry : this.typedArgs.entrySet()) {
+         string = string.replace("{" + entry.getKey() + "}", entry.getValue());
+      }
+
+      return this.getViewer() == null ? string : PlaceholderAPI.setPlaceholders(this.getViewer(), string);
    }
 
    public void refreshMenu() {
@@ -121,20 +121,18 @@ public class MenuHolder implements InventoryHolder {
 
                for (MenuItem item : e.values()) {
                   if (item.hasViewRequirement()) {
-                     if (!item.getViewRequirements().evaluate(this)) {
-                        continue;
+                     if (item.getViewRequirements().evaluate(this)) {
+                        m = true;
+                        active.add(item);
+                        break;
                      }
-
+                  } else {
                      m = true;
                      active.add(item);
                      break;
                   }
-
-                  m = true;
-                  active.add(item);
-                  break;
                }
-
+ 
                if (!m) {
                   this.getInventory().setItem(i, null);
                }
@@ -151,13 +149,15 @@ public class MenuHolder implements InventoryHolder {
             for (MenuItem itemx : active) {
                ItemStack iStack = itemx.getItemStack(this);
                int slot = itemx.getSlot();
-               if (slot < menu.getSize()) {
-                  if (itemx.updatePlaceholders()) {
-                     update = true;
-                  }
-
-                  this.getInventory().setItem(itemx.getSlot(), iStack);
+               if (slot >= menu.getSize()) {
+                  continue;
                }
+
+               if (itemx.updatePlaceholders()) {
+                  update = true;
+               }
+
+               this.getInventory().setItem(itemx.getSlot(), iStack);
             }
 
             this.setActiveItems(active);
