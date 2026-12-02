@@ -145,14 +145,15 @@ public class DeluxeMenusCommands implements CommandExecutor {
                boolean first = true;
 
                for (Menu menu : menus) {
-                  if (first) {
-                     first = false;
-                     sb.append("&f");
-                     sb.append(menu.getName());
-                  } else {
-                     sb.append("&b, &f");
-                     sb.append(menu.getName());
-                  }
+                   if (first) {
+                      first = false;
+                      sb.append("&f");
+                      sb.append(menu.getName());
+                      continue;
+                   }
+
+                   sb.append("&b, &f");
+                   sb.append(menu.getName());
                }
 
                this.plugin.sms(sender, sb.toString());
