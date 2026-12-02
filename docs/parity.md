@@ -53,15 +53,24 @@ the decompiled source does not preserve.
 ## Where the work stands
 
 Instruction level: every method in every class matches except
-`DeluxeMenusConfig.d()`, which is three instructions.
+`DeluxeMenusConfig.d()`, which is three instructions. Constant pools match too —
+`DeluxeMenusCommands` has 433 entries on both sides, with identical Methodrefs.
 
-Byte level: 8 of 61 classes are byte-identical. The other 53 differ only through
-their LineNumberTable, because the decompiled sources do not reproduce the
-original blank-line and comment layout. `tools/line_offsets.py` reports the
-per-method offset; `tools/align_lines.py` pads blank lines to close the gaps, but
-it only works where the two line tables have the same number of entries. They do
-not: the baseline records more entries in several methods, which means its source
-had statement boundaries ours does not, so padding alone cannot finish it.
+Byte level: 8 of 61 classes are byte-identical. In `DeluxeMenusCommands` the
+remaining gap is 18 bytes, and it is entirely LineNumberTable: our table has 142
+entries where the baseline has 147, and one bytecode offset (834) is named by us
+but not by them.
+
+Both of those say the same thing: the two sources differ in **statement
+boundaries**, not in blank lines. Blank-line padding can move a line number, but
+it cannot add or remove a table entry. The plausible source shapes were tried —
+writing `} else { if (...)` as `} else if (...)` to drop the inner branch's own
+entry — and each attempt produced an unbalanced or unreachable-statement file, so
+this was left rather than forced.
+
+Tools for this: `tools/line_offsets.py` prints per-method offsets,
+`tools/align_lines.py` pads blanks where entry counts agree, and
+`tools/nudge_lines.py` walks mismatches one at a time.
 
 ### The PlaceholderAPI overload, solved
 
