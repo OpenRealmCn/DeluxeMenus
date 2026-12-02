@@ -31,103 +31,103 @@ public class NMS_1_13_R2 implements NmsAccessor {
 
    @Override
    public boolean hasTag(ItemStack i, String key) {
-      if (i != null && key != null) {
-         try {
-            net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
-            return s.hasTag() && s.getTag().hasKey(key);
-         } catch (Exception ex) {
-            return false;
-         }
-      } else {
+      if (i == null || key == null) {
+         return false;
+      }
+
+      try {
+         net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
+         return s.hasTag() && s.getTag().hasKey(key);
+      } catch (Exception ex) {
          return false;
       }
    }
 
    @Override
    public boolean removeTag(ItemStack i, String key) {
-      if (i != null && key != null) {
-         try {
-            net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
-            if (s.hasTag() && s.getTag().hasKey(key)) {
-               s.getTag().remove(key);
-               return true;
-            } else {
-               return false;
-            }
-         } catch (Exception ex) {
+      if (i == null || key == null) {
+         return false;
+      }
+
+      try {
+         net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
+         if (!s.hasTag() || !s.getTag().hasKey(key)) {
             return false;
          }
-      } else {
+
+         s.getTag().remove(key);
+         return true;
+      } catch (Exception ex) {
          return false;
       }
    }
 
    @Override
    public ItemStack setTag(ItemStack i, String key) {
-      if (i != null && key != null) {
-         try {
-            net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
-            NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
-            tag.set(key, new NBTTagByte((byte)1));
-            s.setTag(tag);
-            return CraftItemStack.asBukkitCopy(s);
-         } catch (Exception ex) {
-            return i;
-         }
-      } else {
+      if (i == null || key == null) {
+         return i;
+      }
+
+      try {
+         net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
+         NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
+         tag.set(key, new NBTTagByte((byte)1));
+         s.setTag(tag);
+         return CraftItemStack.asBukkitCopy(s);
+      } catch (Exception ex) {
          return i;
       }
    }
 
    @Override
    public ItemStack setTag(ItemStack i, String key, String value) {
-      if (i != null && key != null) {
-         try {
-            net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
-            NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
-            tag.set(key, new NBTTagString(value));
-            s.setTag(tag);
-            return CraftItemStack.asBukkitCopy(s);
-         } catch (Exception ex) {
-            return i;
-         }
-      } else {
+      if (i == null || key == null) {
+         return i;
+      }
+
+      try {
+         net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
+         NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
+         tag.set(key, new NBTTagString(value));
+         s.setTag(tag);
+         return CraftItemStack.asBukkitCopy(s);
+      } catch (Exception ex) {
          return i;
       }
    }
 
    @Override
    public ItemStack setTag(ItemStack i, String key, Integer value) {
-      if (i != null && key != null) {
-         try {
-            net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
-            NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
-            tag.set(key, new NBTTagInt(value));
-            s.setTag(tag);
-            return CraftItemStack.asBukkitCopy(s);
-         } catch (Exception ex) {
-            return i;
-         }
-      } else {
+      if (i == null || key == null) {
+         return i;
+      }
+
+      try {
+         net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
+         NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
+         tag.set(key, new NBTTagInt(value));
+         s.setTag(tag);
+         return CraftItemStack.asBukkitCopy(s);
+      } catch (Exception ex) {
          return i;
       }
    }
 
    @Override
    public ItemStack setEggType(ItemStack i, EntityType e) {
-      if (i != null && e != null) {
-         try {
-            net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
-            NBTTagCompound id = new NBTTagCompound();
-            id.setString("id", e.name());
-            NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
-            tag.set("EntityTag", id);
-            s.setTag(tag);
-            return CraftItemStack.asBukkitCopy(s);
-         } catch (Exception ex) {
-            return i;
-         }
-      } else {
+      if (i == null || e == null) {
+         return i;
+      }
+
+      try {
+         net.minecraft.server.v1_13_R2.ItemStack s = CraftItemStack.asNMSCopy(i);
+         NBTTagCompound id = new NBTTagCompound();
+         id.setString("id", e.name());
+         NBTTagCompound tag = s.hasTag() ? (s.getTag() == null ? new NBTTagCompound() : s.getTag()) : new NBTTagCompound();
+         tag.set("EntityTag", id);
+         s.setTag(tag);
+         return CraftItemStack.asBukkitCopy(s);
+      } catch (Exception ex) {
          return i;
       }
    }
