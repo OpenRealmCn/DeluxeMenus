@@ -188,47 +188,52 @@ public class MenuHolder implements InventoryHolder {
 
       this.updateTask = (new BukkitRunnable() {
          public void run() {
-            if (!MenuHolder.this.updating) {
-               Set<MenuItem> items = MenuHolder.this.getActiveItems();
-               if (items != null) {
-                  for (MenuItem item : items) {
-                     if (item.updatePlaceholders()) {
-                        ItemStack i = MenuHolder.this.inventory.getItem(item.getSlot());
-                        if (i != null) {
-                           int amt = i.getAmount();
-                           if (item.getDynamicAmount() != null) {
-                              try {
-                                 amt = Integer.parseInt(PlaceholderAPI.setPlaceholders(MenuHolder.this.getViewer(), item.getDynamicAmount()));
-                                 if (amt <= 0) {
-                                    amt = 1;
-                                 }
-                              } catch (Exception ex) {
-                                 if (DeluxeMenus.isDebug()) {
-                                    ex.printStackTrace();
-                                 }
-                              }
-                           }
+            if (MenuHolder.this.updating) {
+               return;
+            }
 
-                           ItemMeta meta = i.getItemMeta();
-                           if (item.displayNameHasPlaceholders()) {
-                              meta.setDisplayName(StringUtils.color(PlaceholderAPI.setPlaceholders(MenuHolder.this.getViewer(), item.getDisplayName())));
-                           }
+            Set<MenuItem> items = MenuHolder.this.getActiveItems();
+            if (items == null) {
+               return;
+            }
 
-                           if (item.loreHasPlaceholders()) {
-                              List<String> updated = new ArrayList<>();
-
-                              for (String line : item.getLore()) {
-                                 updated.add(StringUtils.color(PlaceholderAPI.setPlaceholders(MenuHolder.this.getViewer(), line)));
-                              }
-
-                              meta.setLore(updated);
-                           }
-
-                           i.setItemMeta(meta);
-                           i.setAmount(amt);
+            for (MenuItem item : items) {
+               if (item.updatePlaceholders()) {
+                  ItemStack i = MenuHolder.this.inventory.getItem(item.getSlot());
+                  if (i == null) {
+                     continue;
+                  }
+                  int amt = i.getAmount();
+                  if (item.getDynamicAmount() != null) {
+                     try {
+                        amt = Integer.parseInt(PlaceholderAPI.setPlaceholders(MenuHolder.this.getViewer(), item.getDynamicAmount()));
+                        if (amt <= 0) {
+                           amt = 1;
+                        }
+                     } catch (Exception ex) {
+                        if (DeluxeMenus.isDebug()) {
+                           ex.printStackTrace();
                         }
                      }
                   }
+
+                  ItemMeta meta = i.getItemMeta();
+                  if (item.displayNameHasPlaceholders()) {
+                     meta.setDisplayName(StringUtils.color(PlaceholderAPI.setPlaceholders(MenuHolder.this.getViewer(), item.getDisplayName())));
+                  }
+
+                  if (item.loreHasPlaceholders()) {
+                     List<String> updated = new ArrayList<>();
+
+                     for (String line : item.getLore()) {
+                        updated.add(StringUtils.color(PlaceholderAPI.setPlaceholders(MenuHolder.this.getViewer(), line)));
+                     }
+
+                     meta.setLore(updated);
+                  }
+
+                  i.setItemMeta(meta);
+                  i.setAmount(amt);
                }
             }
          }
