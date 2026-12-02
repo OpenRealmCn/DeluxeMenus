@@ -52,49 +52,61 @@ the decompiled source does not preserve.
 
 ## Where the work stands
 
-Two classes still differ: `DeluxeMenusConfig` (3 methods) and
-`DeluxeMenusCommands` (1 method). Everything else matches instruction for
-instruction, constant pool included.
+Instruction level: two classes still differ, one method each.
 
-### Bytecode comparison must not normalise too much
-
-The first comparison tool stripped branch targets as well as constant-pool
-indices. That reported `DeluxeMenusCommands` as identical when it was not: the
-tool had hidden a `goto 922` versus `goto 993`, which turned out to be a real
-difference in code shape. `tools/cmp_strict.py` keeps local slots and branch
-targets and normalises only the pool indices.
-
-With the stricter tool the same bug appeared in four places, all one pattern:
-
-```java
-// what we had                    // what upstream has
-if (cond) {                        if (cond) {
-    body;                              body;
-} else {                               continue;
-    other;                         }
-}                                  other;
+```
+DeluxeMenusConfig.d()                    3 instructions (see below)
+DeluxeMenusCommands.onCommand            one local slot, 8 here vs 9 upstream
 ```
 
-`continue` jumps straight back to the loop head; `else` jumps past the other arm
-first. javac emits different targets for the two, so the bytecode differs even
-though the behaviour does not. Four methods were rewritten to the `continue`
-form and now match: `onCommand`'s menu-list loop, `DeluxeMenusConfig$1.onClick`,
-`Menu.lambda$openMenu$1`, and both `loadMenuItems`/`getRequirements` wait their
-turn.
+Every other method in every class matches instruction for instruction, constant
+pool included. Total diff at the class-text level is 9 lines.
 
-A second, unrelated fix: in `Metrics.sendData`, `String line` was declared before
-the try block, so it claimed slot 5 and pushed the `BufferedReader` to 6. The
-baseline declares `line` inside the try, leaving 5 free.
+Byte level: 8 of 61 classes are byte-identical. The rest differ only in debug
+tables (LineNumberTable / LocalVariableTable), which come from the decompiled
+source not reproducing the original blank-line and comment layout.
+
+### `else` versus `continue`, the recurring shape
+
+Four rounds of work kept finding the same difference in different methods:
+
+```java
+// what the decompiler produced     // what upstream had
+if (cond) {                         if (cond) {
+    warning(...);                       warning(...);
+} else {                                continue;
+    ...the rest of the loop body...  }
+}                                   ...the rest of the loop body...
+```
+
+`continue` jumps straight back to the loop head; the else arm jumps past itself
+first. javac emits different branch targets, so the bytecode differs even though
+behaviour is identical. This was the cause of every remaining difference in
+`onCommand`, `loadMenuItems`, `getRequirements`, `DeluxeMenusConfig$1.onClick`
+and `Menu.lambda$openMenu$1`.
+
+Flattening one of these is mechanical once the boundaries are known, but two
+things go wrong easily:
+
+- Find the guard's own close by counting braces from the *next* line with depth
+  1. Starting at depth 0 on the `} else {` line returns it immediately, because
+  that line has one brace of each.
+- Scope the search. `DeluxeMenusConfig` has an identical
+  `if (type == null) {` in an earlier method; a file-wide search matches that
+  one and the rewrite lands in the wrong place. This is the same trap recorded
+  further down under `getClickHandler`.
 
 ### What is left
 
-- `DeluxeMenusConfig.d()`: three instructions, the `aload_0 / getfield / pop`
-  prologue no legal Java produces.
-- `DeluxeMenusConfig.getRequirements` and `loadMenuItems`: the same
-  `else`-versus-`continue` shape as above, but the guard wraps most of the method
-  body, so flattening it needs care around the switch inside.
-- `DeluxeMenusCommands.onCommand`: the `Menu menu` local sits in slot 8 here and
-  slot 9 upstream, meaning the baseline had slot 8 still occupied at that point.
+`DeluxeMenusConfig.d()` opens with `aload_0 / getfield plugin / pop` — reading a
+field and discarding it. No legal Java statement produces that: `x.y;` is only a
+statement when `y` is a call, and every assignment form emits `astore`. Most
+likely the decompiler dropped a sibling statement.
+
+`DeluxeMenusCommands.onCommand` puts `Menu menu` in slot 8 where upstream uses 9,
+meaning upstream had slot 8 still occupied at that point by something the
+decompiled source does not declare. The instruction counts are equal (673 = 673)
+and behaviour is unaffected; only the slot number differs.
 
 ### The PlaceholderAPI overload, solved
 
