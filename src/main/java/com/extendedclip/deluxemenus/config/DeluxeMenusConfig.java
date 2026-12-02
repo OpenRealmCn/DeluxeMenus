@@ -718,8 +718,8 @@ public class DeluxeMenusConfig {
 
          List<Integer> slots = new ArrayList<>();
          if (c.contains(currentPath + "slots") && c.isList(currentPath + "slots")) {
-            List<String> slotList = c.getStringList(currentPath + "slots");
-            for (String slot : slotList) {
+            List<String> confSlots = c.getStringList(currentPath + "slots");
+            for (String slot : confSlots) {
                String[] values = slot.split("-", 2);
                if (values.length == 2) {
                   for (int i = Integer.parseInt(values[0]); i <= Integer.parseInt(values[1]); i++) {

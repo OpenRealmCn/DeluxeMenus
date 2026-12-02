@@ -19,7 +19,7 @@ public final class HeadsAPI {
         throw new UnsupportedOperationException("stub");
     }
 
-    public static final class Head {
+    public static class Head {
         public ItemStack getItem() {
             throw new UnsupportedOperationException("stub");
         }
