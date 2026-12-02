@@ -29,25 +29,33 @@ cannot be batched blindly.
 | Jar entries identical | 92 / 92 |
 | Resources byte-identical | 31 / 31 |
 | Classes byte-identical | 8 / 61 |
-| Classes instruction-identical | 43 / 61 |
-| Classes differing only in the line table | 5 / 61 |
+| Classes instruction-identical | 51 / 61 |
 | Functional equivalence | identical (14-line probe report) |
 
-The five classes that differ only in their line table are the cheapest remaining
-work: each needs blank-line adjustments so the debug table lands on the same lines
-the original source produced.
+`byte-identical` trails `instruction-identical` because a class whose instructions
+match can still differ in its debug line table. Aligning that is a separate,
+mechanical step (see Method).
+
+## Remaining 10 classes
 
 ```
-ClickActionTask$1          1 byte
-DeluxeMenusConfig$2        1 byte
-UpdateChecker$1            5 bytes
-UpdateChecker$1$1          3 bytes
-Metrics$SingleLineChart    9 bytes
+DeluxeMenusConfig            118   many scattered guards
+HasMetaRequirement            36   switch + ternaries
+PersistentMetaHandler         27   overloaded NMS tag methods
+Menu                          23
+PlayerListener                23
+Metrics                       19
+MenuHolder$1                  11
+DeluxeMenusCommands           10   local slot numbering differs
+MenuHolder                    10   index loop was decompiled as for-each
+ClickActionTask                3   switch default branch
 ```
 
-`UpdateChecker`'s offsets are uneven (+2, +3, +3, +5, +5), so the original had extra
-lines partway through its body. Those need line-by-line alignment, not one block
-shift.
+`MenuHolder` and `DeluxeMenusCommands` are the hardest shape seen so far: the
+decompiler rewrote indexed `for` loops as for-each, and collapsed or reordered local
+variable slots. Matching those means restoring the original loop and declaration
+order, not just inverting a guard — and a wrong guess changes behaviour, so each
+needs its own verification pass.
 
 ## Method
 

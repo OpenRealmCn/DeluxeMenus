@@ -4,6 +4,7 @@ import com.extendedclip.deluxemenus.DeluxeMenus;
 import com.extendedclip.deluxemenus.menu.MenuHolder;
 import org.bukkit.entity.Player;
 
+
 public class HasMetaRequirement extends Requirement {
    private final String key;
    private final String value;
@@ -27,7 +28,7 @@ public class HasMetaRequirement extends Requirement {
       String parsedKey = holder.setPlaceholders(this.key);
       String metaVal = DeluxeMenus.getInstance().getPersistentMetaHandler().getMeta(player, parsedKey, this.type, null);
       if (metaVal == null) {
-         return this.invert;
+         return this.invert ? true : false;
       }
 
       String expected = holder.setPlaceholders(this.value);
@@ -54,7 +55,7 @@ public class HasMetaRequirement extends Requirement {
             } catch (Exception var13) {
             }
          default:
-            return this.invert;
+            return this.invert ? true : false;
       }
    }
 }
