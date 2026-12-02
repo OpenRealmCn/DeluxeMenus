@@ -20,10 +20,14 @@ import org.bukkit.entity.Player;
 public class DeluxeMenusCommands implements CommandExecutor {
    private final DeluxeMenus plugin;
 
+   // Registers itself as the executor for the deluxemenus command.
+
    public DeluxeMenusCommands(DeluxeMenus plugin) {
       this.plugin = plugin;
       this.plugin.getCommand("deluxemenus").setExecutor(this);
    }
+
+   // Entry point for every /dm subcommand.
 
    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
       if (args.length == 0) {

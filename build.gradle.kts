@@ -96,7 +96,11 @@ dependencies {
 tasks {
     compileJava {
         dependsOn("compileStubsJava")
-        classpath += files(sourceSets["stubs"].output)
+        // Stub output goes first so a stub can shadow a library class. That is
+        // what pins PlaceholderAPI to its OfflinePlayer overloads: the upstream
+        // jar predates the Player ones, and javac picks the more specific
+        // overload unless a stub hides it.
+        classpath = files(sourceSets["stubs"].output) + classpath
         options.encoding = "UTF-8"
         options.compilerArgs.add("-Xlint:-options")
     }
