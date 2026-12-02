@@ -160,7 +160,11 @@ public class DeluxeMenusConfig {
          }
       }
 
-      return !configFile.exists() ? null : this.checkConfig(configFile);
+      if (!configFile.exists()) {
+         return null;
+      }
+
+      return this.checkConfig(configFile);
    }
 
    private FileConfiguration checkConfig(File f) {
@@ -242,14 +246,14 @@ public class DeluxeMenusConfig {
          this.plugin.getLogger().warning("Menu: " + menuName + " in file: " + fileName + " not loaded.");
       }
 
-      if (cfg.getKeys(false) != null && !cfg.getKeys(false).isEmpty()) {
-         this.loadMenu(cfg, menuName, false);
-         return Menu.getMenu(menuName) != null;
-      } else {
+      if (cfg.getKeys(false) == null || cfg.getKeys(false).isEmpty()) {
          this.plugin.getLogger().info("Menu config: " + f.getName() + " is empty! Creating default config example...");
          this.saveResourceToFile("default_menu.yml", f);
          return false;
       }
+
+      this.loadMenu(cfg, menuName, false);
+      return Menu.getMenu(menuName) != null;
    }
 
    public void loadMenu(FileConfiguration c, String key, boolean mainConfig) {
