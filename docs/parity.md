@@ -72,6 +72,25 @@ python tools/cmp_methods.py com.extendedclip.deluxemenus.config.DeluxeMenusConfi
 It prints `N of M methods differ` and a per-method unified diff, which turns a
 113-line wall into a short list.
 
+### Guard flattening can change behaviour, not just bytes
+
+Inverting a guard is only safe when the baseline actually returns there. Check the
+branch target before rewriting:
+
+- `if<cc> ... return` → the source returned early. Safe to invert.
+- `if<cc> ... goto <method end>` → the source fell through to a shared exit. Inverting
+  it to `return` changes what runs.
+
+This was not a byte-level detail. Flattening `loadMenu`'s size check made a menu with
+no `size:` entry return immediately, where the baseline logs "Using default size of 54"
+and keeps loading with size 54. A whole class of menus would have silently failed to
+load. The probe was printing instructions 470-495 of both classes side by side: equal
+counts (765 = 765) with exactly one differing opcode, `goto 1258` vs `return`, and the
+`goto` target was the method end rather than the branch's own exit.
+
+So the same byte comparison that drives this work also guards against this mistake:
+a lone `goto`/`return` mismatch is a warning sign about control flow, not just layout.
+
 ### The bug that cost several attempts
 
 A script that flattens `if (cond) { A } else { B }` into `if (!cond) { ... } B`
