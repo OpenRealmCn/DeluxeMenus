@@ -90,6 +90,9 @@ dependencies {
 
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    // The classes under test implement Bukkit interfaces, so the API has to be on
+    // the test compile path even though the tests never start a server.
+    testImplementation("org.spigotmc:spigot-api:1.16.2-R0.1-SNAPSHOT")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
