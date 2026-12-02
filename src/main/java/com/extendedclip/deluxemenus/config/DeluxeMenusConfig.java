@@ -335,22 +335,22 @@ public class DeluxeMenusConfig {
       if (!c.contains(pre + "size")) {
          this.plugin.getLogger().warning("Menu size for menu: " + key + " is not present!");
          this.plugin.getLogger().warning("Using default size of 54");
-         return;
-      }
-      size = c.getInt(pre + "size");
-      if (size < 9) {
-         size = 54;
-      }
-
-      if (size > 54) {
-         size = 54;
       } else {
-         int remainder = size % 9;
-         if (remainder > 0) {
-            size = size + 1;
+         size = c.getInt(pre + "size");
+         if (size < 9) {
+            size = 54;
          }
 
-         size = Math.min(size, 54);
+         if (size > 54) {
+            size = 54;
+         } else {
+            int remainder = size % 9;
+            if (remainder > 0) {
+               size = size + 1;
+            }
+
+            size = Math.min(size, 54);
+         }
       }
 
       RequirementList orl = null;
@@ -359,56 +359,56 @@ public class DeluxeMenusConfig {
       }
 
       Map<Integer, TreeMap<Integer, MenuItem>> items = this.loadMenuItems(c, key, mainConfig);
-      if (items != null && !items.isEmpty()) {
-         Menu menu;
-         if (openCommands.isEmpty()) {
-            menu = new Menu(key, title, items, size);
-         } else {
-            boolean registerCommand = c.getBoolean(pre + "register_command", false);
-            List<String> args = null;
-            if (c.contains(pre + "args") && c.isList(pre + "args")) {
-               args = c.getStringList(pre + "args");
-            }
-
-            menu = new Menu(key, title, items, size, openCommands, registerCommand, args);
-            menu.setArgUsageMessage(c.getString(pre + "args_usage_message", null));
-         }
-
-         if (type != null) {
-            menu.setInventoryType(type);
-         }
-
-         if (orl != null && orl.getRequirements() != null) {
-            menu.setOpenRequirements(orl);
-         }
-
-         if (c.contains(pre + "open_commands")) {
-            ClickHandler openHandler = this.getClickHandler(c, pre + "open_commands");
-            if (openHandler != null) {
-               menu.setOpenHandler(openHandler);
-            }
-         }
-
-         if (c.contains(pre + "close_commands")) {
-            ClickHandler closeHandler = this.getClickHandler(c, pre + "close_commands");
-            if (closeHandler != null) {
-               menu.setCloseHandler(closeHandler);
-            }
-         }
-
-         int updateInterval = 10;
-         if (c.contains(pre + "update_interval")) {
-            int update = c.getInt(pre + "update_interval");
-            if (update >= 1) {
-               updateInterval = update;
-            }
-         }
-
-         menu.setUpdateInterval(updateInterval);
-      } else {
+      if (items == null || items.isEmpty()) {
          this.plugin.getLogger().warning("Failed to load menu items for menu: " + key);
          this.plugin.getLogger().warning("Skipping menu: " + key);
+         return;
       }
+      Menu menu;
+      if (openCommands.isEmpty()) {
+         menu = new Menu(key, title, items, size);
+      } else {
+         boolean registerCommand = c.getBoolean(pre + "register_command", false);
+         List<String> args = null;
+         if (c.contains(pre + "args") && c.isList(pre + "args")) {
+            args = c.getStringList(pre + "args");
+         }
+
+         menu = new Menu(key, title, items, size, openCommands, registerCommand, args);
+         menu.setArgUsageMessage(c.getString(pre + "args_usage_message", null));
+      }
+
+      if (type != null) {
+         menu.setInventoryType(type);
+      }
+
+      if (orl != null && orl.getRequirements() != null) {
+         menu.setOpenRequirements(orl);
+      }
+
+      if (c.contains(pre + "open_commands")) {
+         ClickHandler openHandler = this.getClickHandler(c, pre + "open_commands");
+         if (openHandler != null) {
+            menu.setOpenHandler(openHandler);
+         }
+      }
+
+      if (c.contains(pre + "close_commands")) {
+         ClickHandler closeHandler = this.getClickHandler(c, pre + "close_commands");
+         if (closeHandler != null) {
+            menu.setCloseHandler(closeHandler);
+         }
+      }
+
+      int updateInterval = 10;
+      if (c.contains(pre + "update_interval")) {
+         int update = c.getInt(pre + "update_interval");
+         if (update >= 1) {
+            updateInterval = update;
+         }
+      }
+
+      menu.setUpdateInterval(updateInterval);
    }
 
    private Map<Integer, TreeMap<Integer, MenuItem>> loadMenuItems(FileConfiguration c, String name, boolean mainConfig) {
