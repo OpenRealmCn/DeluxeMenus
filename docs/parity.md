@@ -36,30 +36,34 @@ cannot be batched blindly.
 match can still differ in its debug line table. Aligning that is a separate,
 mechanical step (see Method).
 
-## Remaining 9 classes
+## Remaining 8 classes
 
 ```
 DeluxeMenusConfig            118   many scattered guards
-PersistentMetaHandler         27   overloaded NMS tag methods
 Menu                          14
-PlayerListener                14   nested onClick guards resisted conversion
+PlayerListener                14   nested onClick guards are faithful
 Metrics                       19   local slot numbering differs
 MenuHolder$1                  11
-DeluxeMenusCommands           10   local slot numbering differs
+DeluxeMenusCommands           10   PlaceholderAPI overload picks a wider type
 MenuHolder                    10   index loop was decompiled as for-each
 ClickActionTask                3   switch default branch
 ```
 
-Two shapes are the remaining hard cases:
+Three hard shapes remain:
 
-- **Local slot numbering.** `Metrics` and `DeluxeMenusCommands` differ only in which
-  slot a variable occupies (`aload 5` vs `aload 8`). That means the original declared
-  its locals in a different order; matching it means reordering declarations, which
-  cannot be inferred from the bytecode alone without care.
-- **Decompiler nested guards that are faithful.** `PlayerListener.onClick` is the one
-  case where converting `if (x instanceof Player) { ...whole body... }` to an early
-  return made the diff *worse* (14 → 20 lines). The nesting there is what the baseline
-  does; only the sibling methods needed inverting.
+- **Local slot numbering.** `Metrics` differs only in which slot a variable occupies
+  (`aload 5` vs `aload 8`). The original declared its locals in a different order;
+  matching it means reordering declarations, and the bytecode alone does not say
+  where each one started.
+- **Decompiler nesting that is faithful.** `PlayerListener.onClick` is the case where
+  converting `if (x instanceof Player) { ...whole body... }` to an early return made
+  the diff *worse* (14 → 20). The nesting is what the baseline does; only its sibling
+  methods needed inverting. Verify before assuming a guard should be inverted.
+- **Overload selection.** `DeluxeMenusCommands` calls
+  `PlaceholderAPI.setPlaceholders` with a static type of `OfflinePlayer`, while the
+  decompiled source passes a `Player`, so javac picks the `Player` overload and the
+  call site differs. Restoring it needs the original intermediate variable, not just
+  a cast at the call.
 
 ## Method
 
