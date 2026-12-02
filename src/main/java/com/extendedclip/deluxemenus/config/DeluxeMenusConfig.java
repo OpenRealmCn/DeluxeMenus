@@ -889,6 +889,8 @@ public class DeluxeMenusConfig {
                         this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a key:, meta_type:, or value: entry");
                         break;
                      }
+                  default:
+                     break;
                }
 
                if (req != null) {
