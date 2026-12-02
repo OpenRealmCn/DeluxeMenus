@@ -344,25 +344,25 @@ public class Metrics {
          JsonObject data = new JsonObject();
          JsonObject values = new JsonObject();
          Map<String, Integer> map = this.callable.call();
-         if (map != null && !map.isEmpty()) {
-            boolean allSkipped = true;
-
-            for (Entry<String, Integer> entry : map.entrySet()) {
-               if (entry.getValue() != 0) {
-                  allSkipped = false;
-                  values.addProperty(entry.getKey(), entry.getValue());
-               }
-            }
-
-            if (allSkipped) {
-               return null;
-            }
-
-            data.add("values", values);
-            return data;
-         } else {
+         if (map == null || map.isEmpty()) {
             return null;
          }
+
+         boolean allSkipped = true;
+
+         for (Entry<String, Integer> entry : map.entrySet()) {
+            if (entry.getValue() != 0) {
+               allSkipped = false;
+               values.addProperty(entry.getKey(), entry.getValue());
+            }
+         }
+
+         if (allSkipped) {
+            return null;
+         }
+
+         data.add("values", values);
+         return data;
       }
    }
 
@@ -457,25 +457,25 @@ public class Metrics {
          JsonObject data = new JsonObject();
          JsonObject values = new JsonObject();
          Map<String, Integer> map = this.callable.call();
-         if (map != null && !map.isEmpty()) {
-            boolean allSkipped = true;
-
-            for (Entry<String, Integer> entry : map.entrySet()) {
-               if (entry.getValue() != 0) {
-                  allSkipped = false;
-                  values.addProperty(entry.getKey(), entry.getValue());
-               }
-            }
-
-            if (allSkipped) {
-               return null;
-            }
-
-            data.add("values", values);
-            return data;
-         } else {
+         if (map == null || map.isEmpty()) {
             return null;
          }
+
+         boolean allSkipped = true;
+
+         for (Entry<String, Integer> entry : map.entrySet()) {
+            if (entry.getValue() != 0) {
+               allSkipped = false;
+               values.addProperty(entry.getKey(), entry.getValue());
+            }
+         }
+
+         if (allSkipped) {
+            return null;
+         }
+
+         data.add("values", values);
+         return data;
       }
    }
 
