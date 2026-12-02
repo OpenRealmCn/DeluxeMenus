@@ -29,7 +29,7 @@ cannot be batched blindly.
 | Jar entries identical | 92 / 92 |
 | Resources byte-identical | 31 / 31 |
 | Classes byte-identical | 8 / 61 |
-| Classes instruction-identical | 55 / 61 |
+| Classes instruction-identical | 57 / 61 |
 | Functional equivalence | identical (14-line probe report) |
 
 `byte-identical` trails `instruction-identical` because a class whose instructions
@@ -53,16 +53,33 @@ the decompiled source does not preserve.
 ## Remaining 4 classes, 3 methods
 
 ```
-DeluxeMenusConfig        3 of 16 methods   loadMenuItems, getRequirements, d
+DeluxeMenusConfig        2 of 16 methods   getRequirements, d
 ClickActionTask          1 of 2  methods   run
 Metrics                  0 of 13 methods  identical (line table only)
 ```
 
-`loadMenuItems` is down to its final hunk: `slotPriorityMap`'s lookup. Three
-shapes were tried and none matches the baseline's single `ifeq` there —
-`containsKey && get != null`, a plain null check, and a single `get` into a
-local. Left at the original `containsKey` form, which is at least semantically
-what the bytecode does.
+`loadMenuItems` now matches exactly (1761 = 1761 instructions). What made it
+work was branch *order*, not just branch content: the baseline puts the
+create-new-TreeMap arm first, and javac only emits `ifeq` + `ifnonnull` in that
+order. Swapping the two arms changed the whole tail of the method.
+
+`getRequirements` is down to two hunks:
+
+- the meta branch needs a `goto` after its warning. A trailing `break` in the
+  last case of a switch is optimised away by javac, so the source shape that
+  produces the baseline's explicit jump is not yet found.
+- the optional-count loop wants `iload / iinc / istore`; `required++` gives a
+  bare `iinc`, and both `required = required + 1` and `required += 1` were tried
+  without matching.
+
+`d()` differs by three instructions: the baseline opens with
+`aload_0 / getfield plugin / pop`, i.e. it reads a field and discards it. No
+legal Java statement produces that shape on its own, so it is left alone.
+
+`ClickActionTask.run` is down to one instruction: the baseline ends the method
+with `goto <return>` while javac folds our trailing `break` straight into
+`return`. Adding any statement after the switch changes the shape but not to the
+baseline's. Left as-is; it is the switch epilogue only.
 
 `Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1`, `Metrics`,
 `DeluxeMenusConfig.loadMenu` and `DeluxeMenusCommands` reached full instruction
