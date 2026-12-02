@@ -62,31 +62,57 @@ python tools/cmp_nodebug.py --all --no-pool # code only, debug tables removed
 
 ```
 resources byte-identical      : 31 / 31
-classes code-identical        : 56 / 61   (debug tables and pool order ignored)
+classes code-identical        : 58 / 61   (debug tables and pool order ignored)
 classes instructions ok       : 59 / 61
 classes byte-identical        :  8 / 61
 ```
 
 The debug-stripped comparison is the one that answers "is the code the same".
 It removes LineNumberTable, LocalVariableTable, StackMapTable and SourceFile,
-then compares the constant pool's contents and the bytecode. `--no-pool` also
-drops the pool itself, because pool indices are assigned in first-reference order
-and shift whenever methods are ordered differently — that is not code difference.
+then compares the pool contents and the bytecode. `--no-pool` also drops the pool
+itself, because pool indices are assigned in first-reference order and shift
+whenever methods are ordered differently — that is not code difference.
 
-Five classes still differ after that filter:
+### `$SwitchMap` ordering, and how to control it
+
+`InputResultRequirement.evaluate` had two switches over the same enum, the
+numeric one nested in the outer switch's `default:`. javac fills the synthetic
+`$SwitchMap` in the order it visits switches, and for a nested switch it visits
+the inner one first, so ours got the numeric cases at indices 1-5 where upstream
+has the string cases at 1-6.
+
+Three throwaway classes pinned the rule:
 
 ```
-DeluxeMenusCommands        local slot 8 here vs 9 upstream; counts equal
-DeluxeMenusConfig          d()'s three-instruction prologue
-Metrics                    InnerClasses ordering (which nested class is referenced first)
-InputResultRequirement     $SwitchMap ordering, and the same in its $1
+nested switch (inner inside default)   -> inner first   C, A, B
+two switches written in sequence       -> source order  A, B, C
+one switch                             -> source order  A, B, C
 ```
 
-`InputResultRequirement` has two switches over the same enum in one method. javac
-fills the synthetic `$SwitchMap` in the order it meets them, giving upstream the
-string cases 1-6 and the numeric ones 7-11; ours comes out reversed. Extracting
-the inner switch changed the method's shape more than it fixed the ordering, so
-it was reverted.
+The baseline has `ireturn` at 157 straight into the second switch at 158 — the
+sibling shape. Rewritten as `switch { ... default: break; }`, then the integer
+parse, then the numeric switch, and both the class and its `$1` now match.
+
+### What is left, and why
+
+```
+DeluxeMenusCommands   local slot 8 here vs 9 upstream; instruction counts equal
+DeluxeMenusConfig     d()'s three-instruction prologue
+Metrics               InnerClasses ordering
+```
+
+`DeluxeMenusCommands`: upstream leaves `Menu menu` in slot 9 where we reuse
+slot 8 after `placeholder`'s scope ends. A minimal test shows this javac *does*
+reuse slots in that shape, so upstream was built with a javac whose allocation
+differed. Not reachable from source.
+
+`DeluxeMenusConfig.d()`: the `aload_0 / getfield / pop` prologue no legal Java
+statement produces.
+
+`Metrics`: the `InnerClasses` attribute lists nested classes in first-reference
+order; upstream lists `AdvancedBarChart` first, we list `SingleLineChart`.
+Reordering the declarations would move every line number in the file, so it was
+left alone.
 
 ### What the remaining byte differences are
 
