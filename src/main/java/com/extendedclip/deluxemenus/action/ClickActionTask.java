@@ -150,5 +150,6 @@ public class ClickActionTask extends BukkitRunnable {
                }
                break;
          }
-   }
+         return;
+      }
 }
