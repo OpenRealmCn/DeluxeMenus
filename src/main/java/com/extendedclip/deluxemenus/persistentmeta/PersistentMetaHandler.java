@@ -46,7 +46,11 @@ public class PersistentMetaHandler {
       }
 
       PersistentDataType type = this.getSupportedType(typeName);
-      return type == null ? def : String.valueOf(player.getPersistentDataContainer().getOrDefault(namespacedKey, type, def));
+      if (type == null) {
+         return def;
+      }
+
+      return String.valueOf(player.getPersistentDataContainer().getOrDefault(namespacedKey, type, def));
    }
 
    public boolean setMeta(Player player, String input) {
@@ -82,12 +86,10 @@ public class PersistentMetaHandler {
                player.getPersistentDataContainer().set(nsk, persistentDataType, value);
             } else if (persistentDataType == PersistentDataType.DOUBLE) {
                player.getPersistentDataContainer().set(nsk, persistentDataType, Double.parseDouble(value));
-            } else {
-               if (persistentDataType != PersistentDataType.LONG) {
-                  return false;
-               }
-
+            } else if (persistentDataType == PersistentDataType.LONG) {
                player.getPersistentDataContainer().set(nsk, persistentDataType, Long.parseLong(value));
+            } else {
+               return false;
             }
 
             return true;
@@ -101,18 +103,18 @@ public class PersistentMetaHandler {
          case ADD:
             if (persistentDataType == PersistentDataType.STRING) {
                return false;
-            } else {
-               Object current = player.getPersistentDataContainer().getOrDefault(nsk, persistentDataType, 0);
-               if (persistentDataType == PersistentDataType.DOUBLE) {
-                  double toAdd = Double.parseDouble(current.toString()) + Double.parseDouble(value);
-                  player.getPersistentDataContainer().set(nsk, persistentDataType, toAdd);
-                  return true;
-               }
+            }
 
-               long lToAdd = Long.parseLong(current.toString()) + Long.parseLong(value);
-               player.getPersistentDataContainer().set(nsk, persistentDataType, lToAdd);
+            Object current = player.getPersistentDataContainer().getOrDefault(nsk, persistentDataType, 0);
+            if (persistentDataType == PersistentDataType.DOUBLE) {
+               double toAdd = Double.parseDouble(current.toString()) + Double.parseDouble(value);
+               player.getPersistentDataContainer().set(nsk, persistentDataType, toAdd);
                return true;
             }
+
+            long lToAdd = Long.parseLong(current.toString()) + Long.parseLong(value);
+            player.getPersistentDataContainer().set(nsk, persistentDataType, lToAdd);
+            return true;
          case SUBTRACT:
             if (persistentDataType == PersistentDataType.STRING) {
                return false;
