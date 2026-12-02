@@ -386,17 +386,19 @@ public class Menu extends Command {
    }
 
    public static void cleanInventory(Player p) {
-      if (p != null) {
-         if (DeluxeMenus.getInstance().getNms().isAvailable()) {
-            for (ItemStack i : p.getInventory().getContents()) {
-               if (i != null && DeluxeMenus.getInstance().getNms().getAccessor().hasTag(i, "DM")) {
-                  p.getInventory().remove(i);
-               }
+      if (p == null) {
+         return;
+      }
+
+      if (DeluxeMenus.getInstance().getNms().isAvailable()) {
+         for (ItemStack i : p.getInventory().getContents()) {
+            if (i != null && DeluxeMenus.getInstance().getNms().getAccessor().hasTag(i, "DM")) {
+               p.getInventory().remove(i);
             }
          }
-
-         p.updateInventory();
       }
+
+      p.updateInventory();
    }
 
    public static void closeMenu(Player p, boolean close, boolean executeCloseActions) {
@@ -420,11 +422,13 @@ public class Menu extends Command {
 
    public static void closeMenuForShutdown(Player p) {
       MenuHolder holder = getMenuHolder(p);
-      if (holder != null) {
-         holder.stopPlaceholderUpdate();
-         p.closeInventory();
-         cleanInventory(p);
+      if (holder == null) {
+         return;
       }
+
+      holder.stopPlaceholderUpdate();
+      p.closeInventory();
+      cleanInventory(p);
    }
 
    public static void closeMenu(Player p, boolean close) {
