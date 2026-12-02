@@ -149,6 +149,8 @@ public class ClickActionTask extends BukkitRunnable {
                   player.playSound(player.getLocation(), sound, volume, pitch);
                }
                break;
+                  default:
+                     break;
          }
       }
 }
