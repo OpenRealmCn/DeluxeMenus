@@ -50,16 +50,20 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 6 classes
+## Remaining 6 classes, 11 methods
 
 ```
-DeluxeMenusConfig            167 lines measured, 4 of 16 methods differ
-Metrics                       19   local slot numbering differs
-Menu                          14   local slot numbering in removeCommand
-PlayerListener                14   nested onClick guards are faithful
-DeluxeMenusCommands           10   PlaceholderAPI overload picks a wider type
-ClickActionTask                3   switch epilogue (javac folds it)
+DeluxeMenusConfig        4 of 16 methods   loadMenu, loadMenuItems, getRequirements, d
+Menu                     4 of 48 methods   removeCommand, openMenu, closeMenu, lambda$openMenu$1
+PlayerListener           1 of 8  methods   onClick
+DeluxeMenusCommands      1 of 2  methods   onCommand
+ClickActionTask          1 of 2  methods   run
+Metrics                  identical
+MenuHolder$1             identical
 ```
+
+So the remaining work is 11 methods, not "6 classes". `Metrics` and
+`MenuHolder$1` reached full instruction parity this round.
 
 Work on a large class is easier with the method-level view:
 
@@ -68,8 +72,7 @@ python tools/cmp_methods.py com.extendedclip.deluxemenus.config.DeluxeMenusConfi
 ```
 
 It prints `N of M methods differ` and a per-method unified diff, which turns a
-113-line wall into a short list. For `DeluxeMenusConfig` that list is
-`loadMenu`, `loadMenuItems`, `getRequirements` and `d`.
+113-line wall into a short list.
 
 Two cautions when reading its output:
 
@@ -80,6 +83,12 @@ Two cautions when reading its output:
   identical `if (type != null) {` at line 372 (outside any loop) and again inside
   `getClickHandler`; a global text replace converts the wrong one and produces
   `continue outside loop`.
+
+The recurring shape, in one line: **wherever the baseline emits `if<cc> ... return`
+or `if<cc> ... goto <loop head>`, the source was an early return or `continue`; where
+it emits a positive jump over the body, the source kept the nested `if`.** Read the
+jump before rewriting the guard — `PlayerListener.onClick` needed the nested form for
+its `instanceof` check and early returns for everything after it.
 
 Three hard shapes remain:
 
