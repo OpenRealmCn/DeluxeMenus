@@ -52,32 +52,47 @@ the decompiled source does not preserve.
 
 ## Where the work stands
 
-Run `python tools/parity_report.py` for the numbers; it prints all four levels at
-once so nobody has to trust a claim in prose.
+Three levels, each stricter than the last. Run the tools rather than trusting
+prose:
 
 ```
-resources byte-identical : 31 / 31
-classes byte-identical   : 8 / 61
-classes instructions ok  : 59 / 61
+python tools/parity_report.py               # resources, bytes, instructions
+python tools/cmp_nodebug.py --all --no-pool # code only, debug tables removed
 ```
 
-The two remaining instruction-level differences are one method each:
+```
+resources byte-identical      : 31 / 31
+classes code-identical        : 56 / 61   (debug tables and pool order ignored)
+classes instructions ok       : 59 / 61
+classes byte-identical        :  8 / 61
+```
 
-- `DeluxeMenusConfig.d()` — three instructions, the `aload_0 / getfield / pop`
-  prologue no legal Java produces (see below).
-- `DeluxeMenusCommands.onCommand` — one local slot, 8 here versus 9 upstream.
-  Instruction counts are equal (673 = 673) and behaviour is identical; only the
-  number javac picked differs, because upstream had slot 8 still occupied at that
-  point by a variable the decompiled source does not declare.
+The debug-stripped comparison is the one that answers "is the code the same".
+It removes LineNumberTable, LocalVariableTable, StackMapTable and SourceFile,
+then compares the constant pool's contents and the bytecode. `--no-pool` also
+drops the pool itself, because pool indices are assigned in first-reference order
+and shift whenever methods are ordered differently — that is not code difference.
 
-Everything else, including all 31 resources, matches.
+Five classes still differ after that filter:
 
-The remaining byte-level gap is debug tables (LineNumberTable and
-LocalVariableTable). Aligning those needs the original blank-line and comment
-layout, and where entry counts differ it needs the original statement
-boundaries — padding blank lines cannot add or remove a table entry.
-`tools/pad_methods.py` gets a class's methods onto the right start lines and
-stops there for that reason.
+```
+DeluxeMenusCommands        local slot 8 here vs 9 upstream; counts equal
+DeluxeMenusConfig          d()'s three-instruction prologue
+Metrics                    InnerClasses ordering (which nested class is referenced first)
+InputResultRequirement     $SwitchMap ordering, and the same in its $1
+```
+
+`InputResultRequirement` has two switches over the same enum in one method. javac
+fills the synthetic `$SwitchMap` in the order it meets them, giving upstream the
+string cases 1-6 and the numeric ones 7-11; ours comes out reversed. Extracting
+the inner switch changed the method's shape more than it fixed the ordering, so
+it was reverted.
+
+### What the remaining byte differences are
+
+`tools/cmp_nodebug.py` without `--no-pool` shows the rest is pool ordering, and
+the debug-table gap below it. None of it changes behaviour: the 14-line runtime
+probe in `.verify` reports the same plugin state for both jars.
 
 ### The PlaceholderAPI overload, solved
 
