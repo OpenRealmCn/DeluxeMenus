@@ -303,31 +303,33 @@ public class Metrics {
          JsonObject data = new JsonObject();
          JsonObject values = new JsonObject();
          Map<String, int[]> map = this.callable.call();
-         if (map != null && !map.isEmpty()) {
-            boolean allSkipped = true;
-
-            for (Entry<String, int[]> entry : map.entrySet()) {
-               if (entry.getValue().length != 0) {
-                  allSkipped = false;
-                  JsonArray categoryValues = new JsonArray();
-
-                  for (int categoryValue : entry.getValue()) {
-                     categoryValues.add(new JsonPrimitive(categoryValue));
-                  }
-
-                  values.add(entry.getKey(), categoryValues);
-               }
-            }
-
-            if (allSkipped) {
-               return null;
-            }
-
-            data.add("values", values);
-            return data;
-         } else {
+         if (map == null || map.isEmpty()) {
             return null;
          }
+
+         boolean allSkipped = true;
+
+         for (Entry<String, int[]> entry : map.entrySet()) {
+            if (entry.getValue().length == 0) {
+               continue;
+            }
+
+            allSkipped = false;
+            JsonArray categoryValues = new JsonArray();
+
+            for (int categoryValue : entry.getValue()) {
+               categoryValues.add(new JsonPrimitive(categoryValue));
+            }
+
+            values.add(entry.getKey(), categoryValues);
+         }
+
+         if (allSkipped) {
+            return null;
+         }
+
+         data.add("values", values);
+         return data;
       }
    }
 
@@ -351,10 +353,12 @@ public class Metrics {
          boolean allSkipped = true;
 
          for (Entry<String, Integer> entry : map.entrySet()) {
-            if (entry.getValue() != 0) {
-               allSkipped = false;
-               values.addProperty(entry.getKey(), entry.getValue());
+            if (entry.getValue() == 0) {
+               continue;
             }
+
+            allSkipped = false;
+            values.addProperty(entry.getKey(), entry.getValue());
          }
 
          if (allSkipped) {
@@ -414,33 +418,33 @@ public class Metrics {
          JsonObject data = new JsonObject();
          JsonObject values = new JsonObject();
          Map<String, Map<String, Integer>> map = this.callable.call();
-         if (map != null && !map.isEmpty()) {
-            boolean reallyAllSkipped = true;
-
-            for (Entry<String, Map<String, Integer>> entryValues : map.entrySet()) {
-               JsonObject value = new JsonObject();
-               boolean allSkipped = true;
-
-               for (Entry<String, Integer> valueEntry : map.get(entryValues.getKey()).entrySet()) {
-                  value.addProperty(valueEntry.getKey(), valueEntry.getValue());
-                  allSkipped = false;
-               }
-
-               if (!allSkipped) {
-                  reallyAllSkipped = false;
-                  values.add(entryValues.getKey(), value);
-               }
-            }
-
-            if (reallyAllSkipped) {
-               return null;
-            }
-
-            data.add("values", values);
-            return data;
-         } else {
+         if (map == null || map.isEmpty()) {
             return null;
          }
+
+         boolean reallyAllSkipped = true;
+
+         for (Entry<String, Map<String, Integer>> entryValues : map.entrySet()) {
+            JsonObject value = new JsonObject();
+            boolean allSkipped = true;
+
+            for (Entry<String, Integer> valueEntry : map.get(entryValues.getKey()).entrySet()) {
+               value.addProperty(valueEntry.getKey(), valueEntry.getValue());
+               allSkipped = false;
+            }
+
+            if (!allSkipped) {
+               reallyAllSkipped = false;
+               values.add(entryValues.getKey(), value);
+            }
+         }
+
+         if (reallyAllSkipped) {
+            return null;
+         }
+
+         data.add("values", values);
+         return data;
       }
    }
 
@@ -464,10 +468,12 @@ public class Metrics {
          boolean allSkipped = true;
 
          for (Entry<String, Integer> entry : map.entrySet()) {
-            if (entry.getValue() != 0) {
-               allSkipped = false;
-               values.addProperty(entry.getKey(), entry.getValue());
+            if (entry.getValue() == 0) {
+               continue;
             }
+
+            allSkipped = false;
+            values.addProperty(entry.getKey(), entry.getValue());
          }
 
          if (allSkipped) {
@@ -492,18 +498,18 @@ public class Metrics {
          JsonObject data = new JsonObject();
          JsonObject values = new JsonObject();
          Map<String, Integer> map = this.callable.call();
-         if (map != null && !map.isEmpty()) {
-            for (Entry<String, Integer> entry : map.entrySet()) {
-               JsonArray categoryValues = new JsonArray();
-               categoryValues.add(new JsonPrimitive(entry.getValue()));
-               values.add(entry.getKey(), categoryValues);
-            }
-
-            data.add("values", values);
-            return data;
-         } else {
+         if (map == null || map.isEmpty()) {
             return null;
          }
+
+         for (Entry<String, Integer> entry : map.entrySet()) {
+            JsonArray categoryValues = new JsonArray();
+            categoryValues.add(new JsonPrimitive(entry.getValue()));
+            values.add(entry.getKey(), categoryValues);
+         }
+
+         data.add("values", values);
+         return data;
       }
    }
 
@@ -519,12 +525,12 @@ public class Metrics {
       protected JsonObject getChartData() throws Exception {
          JsonObject data = new JsonObject();
          String value = this.callable.call();
-         if (value != null && !value.isEmpty()) {
-            data.addProperty("value", value);
-            return data;
-         } else {
+         if (value == null || value.isEmpty()) {
             return null;
          }
+
+         data.addProperty("value", value);
+         return data;
       }
    }
 
