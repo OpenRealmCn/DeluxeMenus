@@ -1,0 +1,16 @@
+name: NMS188
+main: com.supercat.nms188.NMS188Plugin
+version: '${version}'
+authors: [SuperCat]
+description: CodeMC NMS 1.8.8 sample plugin
+
+commands:
+  nms188:
+    description: Send a 1.8.8 NMS title packet
+    usage: /nms188
+    permission: nms188.use
+
+permissions:
+  nms188.use:
+    description: Allows using /nms188
+    default: op
