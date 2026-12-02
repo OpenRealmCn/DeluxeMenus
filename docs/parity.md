@@ -70,11 +70,21 @@ Three hard shapes remain:
   converting `if (x instanceof Player) { ...whole body... }` to an early return made
   the diff *worse* (14 → 20). The nesting is what the baseline does; only its sibling
   methods needed inverting. Verify before assuming a guard should be inverted.
-- **Overload selection.** `DeluxeMenusCommands` calls
-  `PlaceholderAPI.setPlaceholders` with a static type of `OfflinePlayer`, while the
-  decompiled source passes a `Player`, so javac picks the `Player` overload and the
-  call site differs. Restoring it needs the original intermediate variable, not just
-  a cast at the call.
+- **Overload selection (confirmed cause).** `DeluxeMenusCommands` calls
+  `PlaceholderAPI.setPlaceholders` and the baseline's constant pool says the target is
+  `(OfflinePlayer, String)`, while ours says `(Player, String)`. Both are passed the
+  same variable: the baseline calls `Player.getName()` on that slot elsewhere, so the
+  argument really is a `Player`.
+
+  The difference is the library, not the source. PlaceholderAPI 2.11.6 declares both
+  `setPlaceholders(OfflinePlayer, String)` and `setPlaceholders(Player, String)`
+  (verified with `javap`), so javac picks the more specific `Player` overload. The
+  upstream jar was compiled against a version that only had the `OfflinePlayer` one.
+
+  Matching it would mean pinning an older PlaceholderAPI for compilation. That was
+  not done: the two overloads delegate to the same implementation, so runtime
+  behaviour is unchanged, and pinning an older API to satisfy a constant-pool entry
+  would make the build depend on a version nobody runs.
 
 ## Converting a guard safely
 
