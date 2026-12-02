@@ -50,16 +50,17 @@ public class ClickAction {
    }
 
    public long getDelay(MenuHolder holder) {
-      if (this.delay != null && !this.delay.isEmpty()) {
-         String holdersDelay = holder.setPlaceholders(this.delay);
-         long delay = 0L;
+      if (this.delay == null || this.delay.isEmpty()) {
+         return 0L;
+      }
 
-         try {
-            return Long.parseLong(holdersDelay);
-         } catch (NumberFormatException ex) {
-            return 0L;
-         }
-      } else {
+      String holdersDelay = holder.setPlaceholders(this.delay);
+      long delay = 0L;
+
+      try {
+         delay = Long.parseLong(holdersDelay);
+         return delay;
+      } catch (NumberFormatException ex) {
          return 0L;
       }
    }

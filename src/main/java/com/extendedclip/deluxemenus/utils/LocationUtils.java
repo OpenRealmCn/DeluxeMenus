@@ -9,13 +9,15 @@ public class LocationUtils {
    }
 
    public static Location deserializeLocation(String loc) {
-      if (loc != null && loc.contains(",")) {
-         String[] data = loc.split(",");
-         return data.length != 4
-            ? null
-            : new Location(Bukkit.getServer().getWorld(data[0]), Double.parseDouble(data[1]), Double.parseDouble(data[2]), Double.parseDouble(data[3]));
-      } else {
+      if (loc == null || !loc.contains(",")) {
          return null;
       }
+
+      String[] data = loc.split(",");
+      if (data.length != 4) {
+         return null;
+      }
+
+      return new Location(Bukkit.getServer().getWorld(data[0]), Double.parseDouble(data[1]), Double.parseDouble(data[2]), Double.parseDouble(data[3]));
    }
 }
