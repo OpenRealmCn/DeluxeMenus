@@ -52,25 +52,49 @@ the decompiled source does not preserve.
 
 ## Where the work stands
 
-Instruction level: every method in every class matches except
-`DeluxeMenusConfig.d()`, which is three instructions. Constant pools match too —
-`DeluxeMenusCommands` has 433 entries on both sides, with identical Methodrefs.
+Two classes still differ: `DeluxeMenusConfig` (3 methods) and
+`DeluxeMenusCommands` (1 method). Everything else matches instruction for
+instruction, constant pool included.
 
-Byte level: 8 of 61 classes are byte-identical. In `DeluxeMenusCommands` the
-remaining gap is 18 bytes, and it is entirely LineNumberTable: our table has 142
-entries where the baseline has 147, and one bytecode offset (834) is named by us
-but not by them.
+### Bytecode comparison must not normalise too much
 
-Both of those say the same thing: the two sources differ in **statement
-boundaries**, not in blank lines. Blank-line padding can move a line number, but
-it cannot add or remove a table entry. The plausible source shapes were tried —
-writing `} else { if (...)` as `} else if (...)` to drop the inner branch's own
-entry — and each attempt produced an unbalanced or unreachable-statement file, so
-this was left rather than forced.
+The first comparison tool stripped branch targets as well as constant-pool
+indices. That reported `DeluxeMenusCommands` as identical when it was not: the
+tool had hidden a `goto 922` versus `goto 993`, which turned out to be a real
+difference in code shape. `tools/cmp_strict.py` keeps local slots and branch
+targets and normalises only the pool indices.
 
-Tools for this: `tools/line_offsets.py` prints per-method offsets,
-`tools/align_lines.py` pads blanks where entry counts agree, and
-`tools/nudge_lines.py` walks mismatches one at a time.
+With the stricter tool the same bug appeared in four places, all one pattern:
+
+```java
+// what we had                    // what upstream has
+if (cond) {                        if (cond) {
+    body;                              body;
+} else {                               continue;
+    other;                         }
+}                                  other;
+```
+
+`continue` jumps straight back to the loop head; `else` jumps past the other arm
+first. javac emits different targets for the two, so the bytecode differs even
+though the behaviour does not. Four methods were rewritten to the `continue`
+form and now match: `onCommand`'s menu-list loop, `DeluxeMenusConfig$1.onClick`,
+`Menu.lambda$openMenu$1`, and both `loadMenuItems`/`getRequirements` wait their
+turn.
+
+A second, unrelated fix: in `Metrics.sendData`, `String line` was declared before
+the try block, so it claimed slot 5 and pushed the `BufferedReader` to 6. The
+baseline declares `line` inside the try, leaving 5 free.
+
+### What is left
+
+- `DeluxeMenusConfig.d()`: three instructions, the `aload_0 / getfield / pop`
+  prologue no legal Java produces.
+- `DeluxeMenusConfig.getRequirements` and `loadMenuItems`: the same
+  `else`-versus-`continue` shape as above, but the guard wraps most of the method
+  body, so flattening it needs care around the switch inside.
+- `DeluxeMenusCommands.onCommand`: the `Menu menu` local sits in slot 8 here and
+  slot 9 upstream, meaning the baseline had slot 8 still occupied at that point.
 
 ### The PlaceholderAPI overload, solved
 
