@@ -433,312 +433,318 @@ public class DeluxeMenusConfig {
          if (!c.contains(currentPath + "material")) {
             this.plugin.getLogger().warning("Material for item: " + key + " in menu: " + name + " is not present!");
             this.plugin.getLogger().warning("Skipping item: " + key);
+            continue;
+         }
+         MenuItem menuItem = new MenuItem();
+         String mat = c.getString(currentPath + "material");
+         if (mat.startsWith("placeholder-")) {
+            String[] parts = mat.split("-");
+            if (parts.length < 2) {
+               this.plugin.getLogger().warning("Placeholder for material in item: " + key + " in menu " + name + " is not the valid format!");
+               this.plugin.getLogger().warning("Valid format: placeholder-<placeholder>");
+               this.plugin.getLogger().warning("Skipping item: " + key);
+               continue;
+            }
+
+            if (containsPlaceholders(parts[1])) {
+               menuItem.setPlaceholderMaterial(parts[1]);
+            }
+         } else if (mat.startsWith("heads-")) {
+            String[] parts = mat.split("-");
+            if (parts.length < 2) {
+               this.plugin.getLogger().warning("Heads head for item: " + key + " in menu: " + name + " is not the valid format!");
+               this.plugin.getLogger().warning("Valid format: heads-<headId>");
+               this.plugin.getLogger().warning("Skipping item: " + key);
+               continue;
+            }
+
+            menuItem.setHeadOwner(parts[1]);
+            menuItem.setIsHead(true);
+            menuItem.setIsHeadsHead(true);
+         } else if (mat.startsWith("hdb-")) {
+            String[] parts = mat.split("-");
+            if (parts.length != 2) {
+               this.plugin.getLogger().warning("HeadDatabase head for item: " + key + " in menu: " + name + " is not the valid format!");
+               this.plugin.getLogger().warning("Valid format: hdb-<headId>");
+               this.plugin.getLogger().warning("Skipping item: " + key);
+               continue;
+            }
+
+            menuItem.setHeadOwner(parts[1]);
+            menuItem.setIsHead(true);
+            menuItem.setHeadDbHead(true);
+         } else if (mat.startsWith("basehead-")) {
+            String[] parts = mat.split("-");
+            if (parts.length != 2) {
+               this.plugin.getLogger().warning("basehead for item: " + key + " in menu: " + name + " is not the valid format!");
+               this.plugin.getLogger().warning("Valid format: basehead-<base64>");
+               this.plugin.getLogger().warning("Skipping item: " + key);
+               continue;
+            }
+
+            menuItem.setHeadOwner(parts[1]);
+            menuItem.setIsHead(true);
+            menuItem.setBaseHead(true);
+         } else if (mat.startsWith("head")) {
+            String[] parts = mat.split("-");
+            if (!mat.contains("-") || parts.length != 2) {
+               this.plugin.getLogger().warning("Player head for item: " + key + " in menu: " + name + " is not the valid format!");
+               this.plugin.getLogger().warning("Valid format: head-<playername/%player_name%>");
+               this.plugin.getLogger().warning("Skipping item: " + key);
+               continue;
+            }
+
+            menuItem.setHeadOwner(parts[1]);
+            menuItem.setIsHead(true);
+         } else if (mat.equalsIgnoreCase("main_hand") || mat.equalsIgnoreCase("off_hand")) {
+            menuItem.setHandItem(mat);
          } else {
-            MenuItem menuItem = new MenuItem();
-            String mat = c.getString(currentPath + "material");
-            if (mat.startsWith("placeholder-")) {
-               String[] parts = mat.split("-");
-               if (parts.length < 2) {
-                  this.plugin.getLogger().warning("Placeholder for material in item: " + key + " in menu " + name + " is not the valid format!");
-                  this.plugin.getLogger().warning("Valid format: placeholder-<placeholder>");
-                  this.plugin.getLogger().warning("Skipping item: " + key);
-                  continue;
-               }
+            Material m = Material.getMaterial(mat.toUpperCase());
+            if (m == null) {
+               this.plugin.getLogger().warning("Material for item: " + key + " in menu: " + name + " is not a valid material name / id!");
+               this.plugin.getLogger().warning("Skipping item: " + key);
+               continue;
+            }
 
-               if (containsPlaceholders(parts[1])) {
-                  menuItem.setPlaceholderMaterial(parts[1]);
-               }
-            } else if (mat.startsWith("heads-")) {
-               String[] parts = mat.split("-");
-               if (parts.length < 2) {
-                  this.plugin.getLogger().warning("Heads head for item: " + key + " in menu: " + name + " is not the valid format!");
-                  this.plugin.getLogger().warning("Valid format: heads-<headId>");
-                  this.plugin.getLogger().warning("Skipping item: " + key);
-                  continue;
-               }
+            menuItem.setMaterial(m);
+         }
 
-               menuItem.setHeadOwner(parts[1]);
-               menuItem.setIsHead(true);
-               menuItem.setIsHeadsHead(true);
-            } else if (mat.startsWith("hdb-")) {
-               String[] parts = mat.split("-");
-               if (parts.length != 2) {
-                  this.plugin.getLogger().warning("HeadDatabase head for item: " + key + " in menu: " + name + " is not the valid format!");
-                  this.plugin.getLogger().warning("Valid format: hdb-<headId>");
-                  this.plugin.getLogger().warning("Skipping item: " + key);
-                  continue;
-               }
+         menuItem.setSlot(c.getInt(currentPath + "slot", 0));
+         menuItem.setAmount(c.getInt(currentPath + "amount", 1));
+         menuItem.setDynamicAmount(c.getString(currentPath + "dynamic_amount", null));
+         menuItem.setDisplayName(c.getString(currentPath + "display_name"));
+         if (c.isList(currentPath + "lore")) {
+            menuItem.setLore(c.getStringList(currentPath + "lore"));
+         }
 
-               menuItem.setHeadOwner(parts[1]);
-               menuItem.setIsHead(true);
-               menuItem.setHeadDbHead(true);
-            } else if (mat.startsWith("basehead-")) {
-               String[] parts = mat.split("-");
-               if (parts.length != 2) {
-                  this.plugin.getLogger().warning("basehead for item: " + key + " in menu: " + name + " is not the valid format!");
-                  this.plugin.getLogger().warning("Valid format: basehead-<base64>");
-                  this.plugin.getLogger().warning("Skipping item: " + key);
-                  continue;
-               }
-
-               menuItem.setHeadOwner(parts[1]);
-               menuItem.setIsHead(true);
-               menuItem.setBaseHead(true);
-            } else if (mat.startsWith("head")) {
-               String[] parts = mat.split("-");
-               if (!mat.contains("-") || parts.length != 2) {
-                  this.plugin.getLogger().warning("Player head for item: " + key + " in menu: " + name + " is not the valid format!");
-                  this.plugin.getLogger().warning("Valid format: head-<playername/%player_name%>");
-                  this.plugin.getLogger().warning("Skipping item: " + key);
-                  continue;
-               }
-
-               menuItem.setHeadOwner(parts[1]);
-               menuItem.setIsHead(true);
-            } else if (mat.equalsIgnoreCase("main_hand") || mat.equalsIgnoreCase("off_hand")) {
-               menuItem.setHandItem(mat);
+         menuItem.setRGB(c.getString(currentPath + "rgb", null));
+         menuItem.setUnbreakable(c.getBoolean(currentPath + "unbreakable", false));
+         menuItem.setUpdatePlaceholders(c.getBoolean(currentPath + "update", false));
+         menuItem.setHideAttributes(c.getBoolean(currentPath + "hide_attributes", false));
+         menuItem.setHideUnbreakable(c.getBoolean(currentPath + "hide_unbreakable", false));
+         menuItem.setHideEnchants(c.getBoolean(currentPath + "hide_enchantments", false));
+         menuItem.setHidePotionEffects(c.getBoolean(currentPath + "hide_effects", false));
+         menuItem.setNbtString(c.getString(currentPath + "nbt_string", null));
+         menuItem.setNbtInt(c.getString(currentPath + "nbt_int", null));
+         menuItem.setPriority(c.getInt(currentPath + "priority", 1));
+         if (c.contains(currentPath + "data")) {
+            if (c.isInt(currentPath + "data")) {
+               menuItem.setData((short)c.getInt(currentPath + "data"));
             } else {
-               Material m = Material.getMaterial(mat.toUpperCase());
-               if (m == null) {
-                  this.plugin.getLogger().warning("Material for item: " + key + " in menu: " + name + " is not a valid material name / id!");
-                  this.plugin.getLogger().warning("Skipping item: " + key);
-                  continue;
-               }
+               String dataString = c.getString(currentPath + "data", "");
+               if (dataString.startsWith("placeholder-")) {
+                  String[] parts = dataString.split("-");
+                  if (parts.length < 2) {
+                     this.plugin.getLogger().warning("Placeholder for data in item: " + key + " in menu " + name + " is not the valid format!");
+                     this.plugin.getLogger().warning("Valid format: placeholder-<placeholder>");
+                     this.plugin.getLogger().warning("Skipping item: " + key);
+                     continue;
+                  }
 
-               menuItem.setMaterial(m);
-            }
-
-            menuItem.setSlot(c.getInt(currentPath + "slot", 0));
-            menuItem.setAmount(c.getInt(currentPath + "amount", 1));
-            menuItem.setDynamicAmount(c.getString(currentPath + "dynamic_amount", null));
-            menuItem.setDisplayName(c.getString(currentPath + "display_name"));
-            if (c.isList(currentPath + "lore")) {
-               menuItem.setLore(c.getStringList(currentPath + "lore"));
-            }
-
-            menuItem.setRGB(c.getString(currentPath + "rgb", null));
-            menuItem.setUnbreakable(c.getBoolean(currentPath + "unbreakable", false));
-            menuItem.setUpdatePlaceholders(c.getBoolean(currentPath + "update", false));
-            menuItem.setHideAttributes(c.getBoolean(currentPath + "hide_attributes", false));
-            menuItem.setHideUnbreakable(c.getBoolean(currentPath + "hide_unbreakable", false));
-            menuItem.setHideEnchants(c.getBoolean(currentPath + "hide_enchantments", false));
-            menuItem.setHidePotionEffects(c.getBoolean(currentPath + "hide_effects", false));
-            menuItem.setNbtString(c.getString(currentPath + "nbt_string", null));
-            menuItem.setNbtInt(c.getString(currentPath + "nbt_int", null));
-            menuItem.setPriority(c.getInt(currentPath + "priority", 1));
-            if (c.contains(currentPath + "data")) {
-               if (c.isInt(currentPath + "data")) {
-                  menuItem.setData((short)c.getInt(currentPath + "data"));
-               } else {
-                  String dataString = c.getString(currentPath + "data", "");
-                  if (dataString.startsWith("placeholder-")) {
-                     String[] parts = dataString.split("-");
-                     if (parts.length < 2) {
-                        this.plugin.getLogger().warning("Placeholder for data in item: " + key + " in menu " + name + " is not the valid format!");
-                        this.plugin.getLogger().warning("Valid format: placeholder-<placeholder>");
-                        this.plugin.getLogger().warning("Skipping item: " + key);
-                        continue;
-                     }
-
-                     if (containsPlaceholders(parts[1])) {
-                        menuItem.setPlaceholderData(parts[1]);
-                     }
+                  if (containsPlaceholders(parts[1])) {
+                     menuItem.setPlaceholderData(parts[1]);
                   }
                }
             }
+         }
 
-            if (c.contains(currentPath + "banner_meta") && c.isList(currentPath + "banner_meta")) {
-               List<Pattern> bannerMeta = new ArrayList<>();
+         if (c.contains(currentPath + "banner_meta") && c.isList(currentPath + "banner_meta")) {
+            List<Pattern> bannerMeta = new ArrayList<>();
 
-               for (String e : c.getStringList(currentPath + "banner_meta")) {
-                  try {
-                     if (!e.contains(";")) {
-                        this.plugin.getLogger().warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
-                     } else {
-                        String[] metaParts = e.split(";");
-                        if (metaParts.length != 2) {
-                           this.plugin.getLogger().warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
-                        } else {
-                           DyeColor color = DyeColor.valueOf(metaParts[0]);
-                           PatternType type = PatternType.valueOf(metaParts[1]);
-                           if (color == null || type == null) {
-                              this.plugin
-                                 .getLogger()
-                                 .warning(
-                                    "banner meta DyeColor or PatternType for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!"
-                                 );
-                           } else {
-                              bannerMeta.add(new Pattern(color, type));
-                           }
-                        }
-                     }
-                  } catch (Exception ex) {
+            for (String e : c.getStringList(currentPath + "banner_meta")) {
+               try {
+                  if (!e.contains(";")) {
+                     this.plugin.getLogger().warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
+                     continue;
+                  }
+
+                  String[] metaParts = e.split(";");
+                  if (metaParts.length != 2) {
+                     this.plugin.getLogger().warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
+                     continue;
+                  }
+
+                  DyeColor color = DyeColor.valueOf(metaParts[0]);
+                  PatternType type = PatternType.valueOf(metaParts[1]);
+                  if (color == null || type == null) {
                      this.plugin
                         .getLogger()
-                        .warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping loading of this entry!");
+                        .warning(
+                           "banner meta DyeColor or PatternType for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!"
+                        );
+                     continue;
                   }
-               }
 
-               if (!bannerMeta.isEmpty()) {
-                  menuItem.setIsBanner(true);
-                  menuItem.setBannerMeta(bannerMeta);
-                  menuItem.setHidePotionEffects(true);
+                  bannerMeta.add(new Pattern(color, type));
+               } catch (Exception ex) {
+                  this.plugin
+                     .getLogger()
+                     .warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping loading of this entry!");
                }
             }
 
-            if (c.contains(currentPath + "potion_effects") && c.isList(currentPath + "potion_effects")) {
-               List<PotionEffect> potionEffects = new ArrayList<>();
+            if (!bannerMeta.isEmpty()) {
+               menuItem.setIsBanner(true);
+               menuItem.setBannerMeta(bannerMeta);
+               menuItem.setHidePotionEffects(true);
+            }
+         }
 
-               for (String e : c.getStringList(currentPath + "potion_effects")) {
-                  try {
-                     if (!e.contains(";")) {
-                        this.plugin.getLogger().warning("potion meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
-                     } else {
-                        String[] metaParts = e.split(";");
-                        if (metaParts.length != 3) {
-                           this.plugin.getLogger().warning("potion meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
-                        } else {
-                           PotionEffectType type = PotionEffectType.getByName(metaParts[0]);
-                           int duration = Integer.parseInt(metaParts[1]);
-                           int amplifier = Integer.parseInt(metaParts[2]);
-                           if (type == null) {
-                              this.plugin
-                                 .getLogger()
-                                 .warning("potion meta Type for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
-                           } else {
-                              potionEffects.add(type.createEffect(duration, amplifier));
-                           }
-                        }
-                     }
-                  } catch (Exception ex) {
+         if (c.contains(currentPath + "potion_effects") && c.isList(currentPath + "potion_effects")) {
+            List<PotionEffect> potionEffects = new ArrayList<>();
+
+            for (String e : c.getStringList(currentPath + "potion_effects")) {
+               try {
+                  if (!e.contains(";")) {
+                     this.plugin.getLogger().warning("potion meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
+                     continue;
+                  }
+
+                  String[] metaParts = e.split(";");
+                  if (metaParts.length != 3) {
+                     this.plugin.getLogger().warning("potion meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
+                     continue;
+                  }
+
+                  PotionEffectType type = PotionEffectType.getByName(metaParts[0]);
+                  int duration = Integer.parseInt(metaParts[1]);
+                  int amplifier = Integer.parseInt(metaParts[2]);
+                  if (type == null) {
                      this.plugin
                         .getLogger()
-                        .warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping loading of this entry!");
+                        .warning("potion meta Type for item: " + key + ", meta entry: " + e + " is invalid! Skipping this entry!");
+                     continue;
                   }
-               }
 
-               if (!potionEffects.isEmpty()) {
-                  menuItem.setPotion(true);
-                  menuItem.setPotionEffects(potionEffects);
+                  potionEffects.add(type.createEffect(duration, amplifier));
+               } catch (Exception ex) {
+                  this.plugin
+                     .getLogger()
+                     .warning("banner meta for item: " + key + ", meta entry: " + e + " is invalid! Skipping loading of this entry!");
                }
             }
 
-            if (c.contains(currentPath + "enchantments")) {
-               List<String> enchantments = c.getStringList(currentPath + "enchantments");
-               if (enchantments != null && !enchantments.isEmpty()) {
-                  Map<Enchantment, Integer> enchants = new HashMap<>();
+            if (!potionEffects.isEmpty()) {
+               menuItem.setPotion(true);
+               menuItem.setPotionEffects(potionEffects);
+            }
+         }
 
-                  for (String e : enchantments) {
-                     if (e.contains(";")) {
-                        String[] parts = e.split(";");
-                        if (parts.length == 2) {
-                           Enchantment enc = Enchantment.getByName(parts[0].toUpperCase());
-                           int level = 1;
-                           if (enc != null) {
-                              try {
-                                 level = Integer.parseInt(parts[1]);
-                              } catch (NumberFormatException ex) {
-                                 this.plugin.getLogger().warning("Enchantment level is incorrect for item " + key + " in menu " + name + "!");
-                              }
+         if (c.contains(currentPath + "enchantments")) {
+            List<String> enchantments = c.getStringList(currentPath + "enchantments");
+            if (enchantments != null && !enchantments.isEmpty()) {
+               Map<Enchantment, Integer> enchants = new HashMap<>();
 
-                              enchants.put(enc, level);
-                           } else {
-                              this.plugin
-                                 .getLogger()
-                                 .warning("Enchantment " + parts[0] + " for item " + key + " in menu " + name + " is not a valid enchantment name!");
+               for (String e : enchantments) {
+                  if (e.contains(";")) {
+                     String[] parts = e.split(";");
+                     if (parts.length == 2) {
+                        Enchantment enc = Enchantment.getByName(parts[0].toUpperCase());
+                        int level = 1;
+                        if (enc != null) {
+                           try {
+                              level = Integer.parseInt(parts[1]);
+                           } catch (NumberFormatException ex) {
+                              this.plugin.getLogger().warning("Enchantment level is incorrect for item " + key + " in menu " + name + "!");
                            }
+
+                           enchants.put(enc, level);
                         } else {
-                           this.plugin.getLogger().warning("Enchantment format is incorrect for item " + key + " in GUI " + name + "!");
-                           this.plugin.getLogger().warning("Correct format: - '<Enchantment name>;<level>");
+                           this.plugin
+                              .getLogger()
+                              .warning("Enchantment " + parts[0] + " for item " + key + " in menu " + name + " is not a valid enchantment name!");
                         }
                      } else {
                         this.plugin.getLogger().warning("Enchantment format is incorrect for item " + key + " in GUI " + name + "!");
                         this.plugin.getLogger().warning("Correct format: - '<Enchantment name>;<level>");
                      }
-                  }
-
-                  if (!enchants.isEmpty()) {
-                     menuItem.setEnchantments(enchants);
-                  }
-               }
-            }
-
-            if (c.contains(currentPath + "view_requirement")) {
-               menuItem.setViewRequirements(this.getRequirements(c, currentPath + "view_requirement"));
-            }
-
-            if (c.contains(currentPath + "click_commands")) {
-               menuItem.setClickHandler(this.getClickHandler(c, currentPath + "click_commands"));
-               if (c.contains(currentPath + "click_requirement")) {
-                  menuItem.setClickRequirements(this.getRequirements(c, currentPath + "click_requirement"));
-               }
-            }
-
-            if (c.contains(currentPath + "left_click_commands")) {
-               menuItem.setLeftClickHandler(this.getClickHandler(c, currentPath + "left_click_commands"));
-               if (c.contains(currentPath + "left_click_requirement")) {
-                  menuItem.setLeftClickRequirements(this.getRequirements(c, currentPath + "left_click_requirement"));
-               }
-            }
-
-            if (c.contains(currentPath + "right_click_commands")) {
-               menuItem.setRightClickHandler(this.getClickHandler(c, currentPath + "right_click_commands"));
-               if (c.contains(currentPath + "right_click_requirement")) {
-                  menuItem.setRightClickRequirements(this.getRequirements(c, currentPath + "right_click_requirement"));
-               }
-            }
-
-            if (c.contains(currentPath + "shift_left_click_commands")) {
-               menuItem.setShiftLeftClickHandler(this.getClickHandler(c, currentPath + "shift_left_click_commands"));
-               if (c.contains(currentPath + "shift_left_click_requirement")) {
-                  menuItem.setShiftLeftClickRequirements(this.getRequirements(c, currentPath + "shift_left_click_requirement"));
-               }
-            }
-
-            if (c.contains(currentPath + "shift_right_click_commands")) {
-               menuItem.setShiftRightClickHandler(this.getClickHandler(c, currentPath + "shift_right_click_commands"));
-               if (c.contains(currentPath + "shift_right_click_requirement")) {
-                  menuItem.setShiftRightClickRequirements(this.getRequirements(c, currentPath + "shift_right_click_requirement"));
-               }
-            }
-
-            if (c.contains(currentPath + "middle_click_commands")) {
-               menuItem.setMiddleClickHandler(this.getClickHandler(c, currentPath + "middle_click_commands"));
-               if (c.contains(currentPath + "middle_click_requirement")) {
-                  menuItem.setMiddleClickRequirements(this.getRequirements(c, currentPath + "middle_click_requirement"));
-               }
-            }
-
-            List<Integer> slots = new ArrayList<>();
-            if (c.contains(currentPath + "slots") && c.isList(currentPath + "slots")) {
-               List<String> slotList = c.getStringList(currentPath + "slots");
-               for (String slot : slotList) {
-                  String[] values = slot.split("-", 2);
-                  if (values.length == 2) {
-                     for (int i = Integer.parseInt(values[0]); i <= Integer.parseInt(values[1]); i++) {
-                        slots.add(i);
-                     }
                   } else {
-                     slots.add(Integer.parseInt(slot));
+                     this.plugin.getLogger().warning("Enchantment format is incorrect for item " + key + " in GUI " + name + "!");
+                     this.plugin.getLogger().warning("Correct format: - '<Enchantment name>;<level>");
                   }
                }
-            } else {
-               slots.add(c.getInt(currentPath + "slot", 0));
-            }
 
-            for (int slot : slots) {
-               TreeMap<Integer, MenuItem> slotPriorityMap;
-               if (!menuItems.containsKey(slot) || menuItems.get(slot) == null) {
-                  slotPriorityMap = new TreeMap<>();
-                  menuItems.put(slot, slotPriorityMap);
-               } else {
-                  slotPriorityMap = menuItems.get(slot);
+               if (!enchants.isEmpty()) {
+                  menuItem.setEnchantments(enchants);
                }
-
-               MenuItem clone = menuItem.clone();
-               clone.setSlot(slot);
-               slotPriorityMap.put(menuItem.getPriority(), clone);
             }
+         }
+
+         if (c.contains(currentPath + "view_requirement")) {
+            menuItem.setViewRequirements(this.getRequirements(c, currentPath + "view_requirement"));
+         }
+
+         if (c.contains(currentPath + "click_commands")) {
+            menuItem.setClickHandler(this.getClickHandler(c, currentPath + "click_commands"));
+            if (c.contains(currentPath + "click_requirement")) {
+               menuItem.setClickRequirements(this.getRequirements(c, currentPath + "click_requirement"));
+            }
+         }
+
+         if (c.contains(currentPath + "left_click_commands")) {
+            menuItem.setLeftClickHandler(this.getClickHandler(c, currentPath + "left_click_commands"));
+            if (c.contains(currentPath + "left_click_requirement")) {
+               menuItem.setLeftClickRequirements(this.getRequirements(c, currentPath + "left_click_requirement"));
+            }
+         }
+
+         if (c.contains(currentPath + "right_click_commands")) {
+            menuItem.setRightClickHandler(this.getClickHandler(c, currentPath + "right_click_commands"));
+            if (c.contains(currentPath + "right_click_requirement")) {
+               menuItem.setRightClickRequirements(this.getRequirements(c, currentPath + "right_click_requirement"));
+            }
+         }
+
+         if (c.contains(currentPath + "shift_left_click_commands")) {
+            menuItem.setShiftLeftClickHandler(this.getClickHandler(c, currentPath + "shift_left_click_commands"));
+            if (c.contains(currentPath + "shift_left_click_requirement")) {
+               menuItem.setShiftLeftClickRequirements(this.getRequirements(c, currentPath + "shift_left_click_requirement"));
+            }
+         }
+
+         if (c.contains(currentPath + "shift_right_click_commands")) {
+            menuItem.setShiftRightClickHandler(this.getClickHandler(c, currentPath + "shift_right_click_commands"));
+            if (c.contains(currentPath + "shift_right_click_requirement")) {
+               menuItem.setShiftRightClickRequirements(this.getRequirements(c, currentPath + "shift_right_click_requirement"));
+            }
+         }
+
+         if (c.contains(currentPath + "middle_click_commands")) {
+            menuItem.setMiddleClickHandler(this.getClickHandler(c, currentPath + "middle_click_commands"));
+            if (c.contains(currentPath + "middle_click_requirement")) {
+               menuItem.setMiddleClickRequirements(this.getRequirements(c, currentPath + "middle_click_requirement"));
+            }
+         }
+
+         List<Integer> slots = new ArrayList<>();
+         if (c.contains(currentPath + "slots") && c.isList(currentPath + "slots")) {
+            List<String> slotList = c.getStringList(currentPath + "slots");
+            for (String slot : slotList) {
+               String[] values = slot.split("-", 2);
+               if (values.length == 2) {
+                  for (int i = Integer.parseInt(values[0]); i <= Integer.parseInt(values[1]); i++) {
+                     slots.add(i);
+                  }
+               } else {
+                  slots.add(Integer.parseInt(slot));
+               }
+            }
+         } else {
+            slots.add(c.getInt(currentPath + "slot", 0));
+         }
+
+         for (int slot : slots) {
+            TreeMap<Integer, MenuItem> slotPriorityMap;
+            if (!menuItems.containsKey(slot) || menuItems.get(slot) == null) {
+               slotPriorityMap = new TreeMap<>();
+               menuItems.put(slot, slotPriorityMap);
+            } else {
+               slotPriorityMap = menuItems.get(slot);
+            }
+
+            MenuItem clone = menuItem.clone();
+            clone.setSlot(slot);
+            slotPriorityMap.put(menuItem.getPriority(), clone);
          }
       }
 
