@@ -880,6 +880,7 @@ public class DeluxeMenusConfig {
                   case DOES_NOT_HAVE_META:
                      if (!this.plugin.getNms().hasPersistentMetaAPI()) {
                         this.plugin.getLogger().warning("has meta requirement is not available for your server version!");
+                        break;
                      } else if (c.contains(rPath + ".key") && c.contains(rPath + ".meta_type") && c.contains(rPath + ".value")) {
                         String metaKey = c.getString(rPath + ".key");
                         invert = type == RequirementType.DOES_NOT_HAVE_META;
@@ -930,7 +931,7 @@ public class DeluxeMenusConfig {
 
          for (Requirement req : requirements) {
             if (!req.isOptional()) {
-               required++;
+               required = required++;
             }
          }
 
