@@ -52,61 +52,32 @@ the decompiled source does not preserve.
 
 ## Where the work stands
 
-Instruction level: two classes still differ, one method each.
+Run `python tools/parity_report.py` for the numbers; it prints all four levels at
+once so nobody has to trust a claim in prose.
 
 ```
-DeluxeMenusConfig.d()                    3 instructions (see below)
-DeluxeMenusCommands.onCommand            one local slot, 8 here vs 9 upstream
+resources byte-identical : 31 / 31
+classes byte-identical   : 8 / 61
+classes instructions ok  : 59 / 61
 ```
 
-Every other method in every class matches instruction for instruction, constant
-pool included. Total diff at the class-text level is 9 lines.
+The two remaining instruction-level differences are one method each:
 
-Byte level: 8 of 61 classes are byte-identical. The rest differ only in debug
-tables (LineNumberTable / LocalVariableTable), which come from the decompiled
-source not reproducing the original blank-line and comment layout.
+- `DeluxeMenusConfig.d()` — three instructions, the `aload_0 / getfield / pop`
+  prologue no legal Java produces (see below).
+- `DeluxeMenusCommands.onCommand` — one local slot, 8 here versus 9 upstream.
+  Instruction counts are equal (673 = 673) and behaviour is identical; only the
+  number javac picked differs, because upstream had slot 8 still occupied at that
+  point by a variable the decompiled source does not declare.
 
-### `else` versus `continue`, the recurring shape
+Everything else, including all 31 resources, matches.
 
-Four rounds of work kept finding the same difference in different methods:
-
-```java
-// what the decompiler produced     // what upstream had
-if (cond) {                         if (cond) {
-    warning(...);                       warning(...);
-} else {                                continue;
-    ...the rest of the loop body...  }
-}                                   ...the rest of the loop body...
-```
-
-`continue` jumps straight back to the loop head; the else arm jumps past itself
-first. javac emits different branch targets, so the bytecode differs even though
-behaviour is identical. This was the cause of every remaining difference in
-`onCommand`, `loadMenuItems`, `getRequirements`, `DeluxeMenusConfig$1.onClick`
-and `Menu.lambda$openMenu$1`.
-
-Flattening one of these is mechanical once the boundaries are known, but two
-things go wrong easily:
-
-- Find the guard's own close by counting braces from the *next* line with depth
-  1. Starting at depth 0 on the `} else {` line returns it immediately, because
-  that line has one brace of each.
-- Scope the search. `DeluxeMenusConfig` has an identical
-  `if (type == null) {` in an earlier method; a file-wide search matches that
-  one and the rewrite lands in the wrong place. This is the same trap recorded
-  further down under `getClickHandler`.
-
-### What is left
-
-`DeluxeMenusConfig.d()` opens with `aload_0 / getfield plugin / pop` — reading a
-field and discarding it. No legal Java statement produces that: `x.y;` is only a
-statement when `y` is a call, and every assignment form emits `astore`. Most
-likely the decompiler dropped a sibling statement.
-
-`DeluxeMenusCommands.onCommand` puts `Menu menu` in slot 8 where upstream uses 9,
-meaning upstream had slot 8 still occupied at that point by something the
-decompiled source does not declare. The instruction counts are equal (673 = 673)
-and behaviour is unaffected; only the slot number differs.
+The remaining byte-level gap is debug tables (LineNumberTable and
+LocalVariableTable). Aligning those needs the original blank-line and comment
+layout, and where entry counts differ it needs the original statement
+boundaries — padding blank lines cannot add or remove a table entry.
+`tools/pad_methods.py` gets a class's methods onto the right start lines and
+stops there for that reason.
 
 ### The PlaceholderAPI overload, solved
 
