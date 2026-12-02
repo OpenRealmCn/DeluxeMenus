@@ -29,7 +29,7 @@ cannot be batched blindly.
 | Jar entries identical | 92 / 92 |
 | Resources byte-identical | 31 / 31 |
 | Classes byte-identical | 8 / 61 |
-| Classes instruction-identical | 57 / 61 |
+| Classes instruction-identical | 59 / 61 |
 | Functional equivalence | identical (14-line probe report) |
 
 `byte-identical` trails `instruction-identical` because a class whose instructions
@@ -50,71 +50,38 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 4 classes, 3 methods
+## Remaining 3 classes, 2 methods
 
 ```
-DeluxeMenusConfig        2 of 16 methods   getRequirements, d
-ClickActionTask          1 of 2  methods   run
+DeluxeMenusConfig        1 of 16 methods   d
+ClickActionTask          0 of 2  methods  identical
 Metrics                  0 of 13 methods  identical (line table only)
 ```
 
-`loadMenuItems` now matches exactly (1761 = 1761 instructions). What made it
-work was branch *order*, not just branch content: the baseline puts the
-create-new-TreeMap arm first, and javac only emits `ifeq` + `ifnonnull` in that
-order. Swapping the two arms changed the whole tail of the method.
+Every method except `d()` now matches instruction for instruction.
+`getRequirements`, `loadMenuItems`, `ClickActionTask.run` and
+`DeluxeMenusCommands` were finished this round.
 
-`getRequirements` is down to two hunks:
+### Two shapes worth remembering
 
-- the meta branch needs a `goto` after its warning. A trailing `break` in the
-  last case of a switch is optimised away by javac, so the source shape that
-  produces the baseline's explicit jump is not yet found.
-- the optional-count loop wants `iload / iinc / istore`; `required++` gives a
-  bare `iinc`, and both `required = required + 1` and `required += 1` were tried
-  without matching.
+**A lone missing `goto` at the end of a switch.** If the baseline's last case
+ends with `goto <after-switch>` and yours falls straight through, the baseline
+had an explicit `default:` branch. javac folds a trailing `break` away when the
+switch has no default; adding `default: break;` makes it emit the shared exit.
+This fixed both `ClickActionTask.run` and `getRequirements`.
 
-`d()` differs by three instructions: the baseline opens with
-`aload_0 / getfield plugin / pop`, i.e. it reads a field and discards it. No
-legal Java statement produces that shape on its own, so it is left alone.
+**`iload / iinc / istore` on a counter.** That sequence is what javac produces
+for `required = required++`, not for `required++` (bare `iinc`) or
+`required = required + 1` (`iconst_1` / `iadd`). In `getRequirements` the
+upstream source is a no-op there, so the counter never advances and the minimum
+is always 0. That is what the jar does, so it stays.
 
-`ClickActionTask.run` is down to one instruction: the baseline ends the method
-with `goto <return>` while javac folds our trailing `break` straight into
-`return`. Adding any statement after the switch changes the shape but not to the
-baseline's. Left as-is; it is the switch epilogue only.
-
-`Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1`, `Metrics`,
-`DeluxeMenusConfig.loadMenu` and `DeluxeMenusCommands` reached full instruction
-parity. The remaining instruction diff is 4 methods in 2 classes; `Metrics` still
-differs at the byte level only through its debug line table.
-
-`ClickActionTask.run` is down to one instruction: the baseline ends the method
-with `goto <return>` while javac folds our trailing `break` straight into
-`return`. Adding any statement after the switch changes the shape but not to the
-baseline's. Left as-is; it is the switch epilogue only.
-
-`DeluxeMenusConfig.getRequirements` is the one to be careful with: it is a
-24-case switch whose case targets move whenever any case body changes size, so
-an instruction-index diff on it is mostly noise. Change one case, then re-run the
-comparison and read the raw `javap` for that case rather than the unified diff.
-
-Work on a large class is easier with the method-level view:
-
-```bash
-python tools/cmp_methods.py com.extendedclip.deluxemenus.config.DeluxeMenusConfig
-```
-
-It prints `N of M methods differ` and a per-method unified diff, which turns a
-113-line wall into a short list.
-
-### Use a targeted reverse, not `git checkout --`
-
-`git checkout -- <file>` reverts *every* change in that file, not the last
-experiment. One attempt to undo a single `slotPriorityMap` tweak wiped five
-verified edits made earlier in the same round. Use `git diff` plus an explicit
-reverse patch, or commit after each verified change so the good state is
-recoverable with `git checkout -- <file>` without losing anything.
-
-This is cheap to avoid and expensive to notice: the build still passed, the file
-still looked plausible, and only the diff count revealed the loss.
+What remains is `d()`, three instructions: the baseline opens with
+`aload_0 / getfield plugin / pop`, reading a field and discarding it. No legal
+Java statement produces that on its own — `x.y;` is only a statement when `y` is
+a call, and every assignment form emits `astore` rather than `pop`. Most likely
+the decompiler dropped a sibling statement. It is the only instruction-level
+difference left in the project.
 
 ### Guard flattening can change behaviour, not just bytes
 
