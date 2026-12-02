@@ -50,18 +50,24 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 4 classes, 7 methods
+## Remaining 4 classes, 5 methods
 
 ```
-DeluxeMenusConfig        4 of 16 methods   loadMenu, loadMenuItems, getRequirements, d
+DeluxeMenusConfig        3 of 16 methods   loadMenuItems, getRequirements, d
 DeluxeMenusCommands      1 of 2  methods   onCommand
 ClickActionTask          1 of 2  methods   run
 Metrics                  0 of 13 methods  identical (line table only)
 ```
 
-`Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1` and `Metrics` reached full
-instruction parity. The remaining instruction diff is 7 methods in 4 classes;
-`Metrics` still differs at the byte level only through its debug line table.
+`Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1`, `Metrics` and
+`DeluxeMenusConfig.loadMenu` reached full instruction parity. The remaining
+instruction diff is 5 methods in 3 classes; `Metrics` still differs at the byte
+level only through its debug line table.
+
+`DeluxeMenusConfig.getRequirements` is the one to be careful with: it is a
+24-case switch whose case targets move whenever any case body changes size, so
+an instruction-index diff on it is mostly noise. Change one case, then re-run the
+comparison and read the raw `javap` for that case rather than the unified diff.
 
 Work on a large class is easier with the method-level view:
 
