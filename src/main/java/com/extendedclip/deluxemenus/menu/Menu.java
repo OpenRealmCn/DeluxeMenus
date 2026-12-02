@@ -277,13 +277,14 @@ public class Menu extends Command {
                         .getLogger()
                         .warning("Item set to slot " + slot + " for menu: " + this.menuName + " exceeds the inventory size!");
                      DeluxeMenus.getInstance().getLogger().warning("This item will not be added to the menu!");
-                  } else {
-                     if (item.updatePlaceholders()) {
-                        update = true;
-                     }
-
-                     inventory.setItem(item.getSlot(), iStack);
+                     continue;
                   }
+
+                  if (item.updatePlaceholders()) {
+                     update = true;
+                  }
+
+                  inventory.setItem(item.getSlot(), iStack);
                }
 
                boolean updatePlaceholders = update;

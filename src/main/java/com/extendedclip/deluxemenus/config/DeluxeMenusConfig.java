@@ -994,9 +994,10 @@ public class DeluxeMenusConfig {
                   if (action.hasDelay()) {
                      new ClickActionTask(holder.getViewer().getName(), action.getType(), ex)
                         .runTaskLater(DeluxeMenusConfig.this.plugin, action.getDelay(holder));
-                  } else {
-                     new ClickActionTask(holder.getViewer().getName(), action.getType(), ex).runTask(DeluxeMenusConfig.this.plugin);
+                     continue;
                   }
+
+                  new ClickActionTask(holder.getViewer().getName(), action.getType(), ex).runTask(DeluxeMenusConfig.this.plugin);
                }
             }
          };

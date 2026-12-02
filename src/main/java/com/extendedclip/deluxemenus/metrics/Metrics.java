@@ -257,8 +257,8 @@ public class Metrics {
 
       StringBuilder builder = new StringBuilder();
 
-      String line;
       try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
+         String line;
          while ((line = bufferedReader.readLine()) != null) {
             builder.append(line);
          }

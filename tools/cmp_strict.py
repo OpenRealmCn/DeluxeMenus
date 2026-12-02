@@ -40,8 +40,15 @@ def dump(classpath: str, fqcn: str) -> dict[str, list[str]]:
             continue
         m = re.match(r"^(\d+):\s+(.*)$", s)
         if not m or cur is None:
+            if cur is not None and methods[cur] and s and not s.endswith(":") and "Exception table" not in s:
+                # Continuation of the previous instruction's operand.
+                methods[cur][-1] = methods[cur][-1] + " " + s
             continue
         off, op = int(m.group(1)), m.group(2)
+        # Switch-table rows print as "    1: 68" inside the tableswitch block.
+        # They are case targets, not instructions, so skip them.
+        if re.fullmatch(r"-?\d+\s*-?\d*", op.strip()):
+            continue
 
         # Drop the trailing comment except for the string constant, which is
         # meaningful, then drop only pool indices.
@@ -71,7 +78,15 @@ def main(fqcn: str, needle: str | None) -> None:
         oseq = ours[name]
         if bseq == oseq:
             continue
-        diffs = [(i, b, o) for i, (b, o) in enumerate(zip(bseq, oseq)) if b != o]
+        # javap wraps long operands onto a continuation line, so an instruction
+        # can span two output lines. Join any line that does not start with an
+        # offset onto the previous one before comparing.
+        diffs = []
+        for i in range(max(len(bseq), len(oseq))):
+            b = bseq[i] if i < len(bseq) else "<missing>"
+            o = oseq[i] if i < len(oseq) else "<missing>"
+            if b != o:
+                diffs.append((i, b, o))
         extra = abs(len(bseq) - len(oseq))
         worst.append((len(diffs) + extra, name, diffs, len(bseq), len(oseq)))
 
