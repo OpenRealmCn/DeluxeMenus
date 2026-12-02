@@ -32,33 +32,35 @@ public class InputResultRequirement extends Requirement {
          case STRING_DOES_NOT_EQUAL_IGNORECASE:
             return !parsedInput.equalsIgnoreCase(parsedResult);
          default:
-            int in;
-            int res;
-            try {
-               in = Integer.parseInt(parsedInput);
-               res = Integer.parseInt(parsedResult);
-            } catch (NumberFormatException ex) {
-               if (DeluxeMenus.isDebug()) {
-                  ex.printStackTrace();
-               }
+            break;
+      }
 
-               return false;
-            }
+      int in;
+      int res;
+      try {
+         in = Integer.parseInt(parsedInput);
+         res = Integer.parseInt(parsedResult);
+      } catch (NumberFormatException ex) {
+         if (DeluxeMenus.isDebug()) {
+            ex.printStackTrace();
+         }
 
-            switch (this.type) {
-               case GREATER_THAN:
-                  return in > res;
-               case GREATER_THAN_EQUAL_TO:
-                  return in >= res;
-               case EQUAL_TO:
-                  return in == res;
-               case LESS_THAN_EQUAL_TO:
-                  return in <= res;
-               case LESS_THAN:
-                  return in < res;
-               default:
-                  return false;
-            }
+         return false;
+      }
+
+      switch (this.type) {
+         case GREATER_THAN:
+            return in > res;
+         case GREATER_THAN_EQUAL_TO:
+            return in >= res;
+         case EQUAL_TO:
+            return in == res;
+         case LESS_THAN_EQUAL_TO:
+            return in <= res;
+         case LESS_THAN:
+            return in < res;
+         default:
+            return false;
       }
    }
 }
