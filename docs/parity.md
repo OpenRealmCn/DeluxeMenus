@@ -50,20 +50,18 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 6 classes, 11 methods
+## Remaining 4 classes, 7 methods
 
 ```
 DeluxeMenusConfig        4 of 16 methods   loadMenu, loadMenuItems, getRequirements, d
-Menu                     4 of 48 methods   removeCommand, openMenu, closeMenu, lambda$openMenu$1
-PlayerListener           1 of 8  methods   onClick
 DeluxeMenusCommands      1 of 2  methods   onCommand
 ClickActionTask          1 of 2  methods   run
-Metrics                  identical
-MenuHolder$1             identical
+Metrics                  0 of 13 methods  identical (line table only)
 ```
 
-So the remaining work is 11 methods, not "6 classes". `Metrics` and
-`MenuHolder$1` reached full instruction parity this round.
+`Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1` and `Metrics` reached full
+instruction parity. The remaining instruction diff is 7 methods in 4 classes;
+`Metrics` still differs at the byte level only through its debug line table.
 
 Work on a large class is easier with the method-level view:
 
@@ -74,7 +72,21 @@ python tools/cmp_methods.py com.extendedclip.deluxemenus.config.DeluxeMenusConfi
 It prints `N of M methods differ` and a per-method unified diff, which turns a
 113-line wall into a short list.
 
-Two cautions when reading its output:
+### The bug that cost several attempts
+
+A script that flattens `if (cond) { A } else { B }` into `if (!cond) { ... } B`
+must build its prefix with `norm[:start + 1]`, keeping the opening `if (...) {`
+line. Slicing to `norm[:start]` drops that line, so the rebuilt method is one
+brace short and every attempt reports `balance: 0 -> -1`. That reads like a
+counting error and sends you tuning the brace arithmetic, but it is a missing
+source line. Probe it by printing `norm[start - 1]` and `norm[start]` before
+trusting any balance check.
+
+A second, related trap: `} else {` has one `{` and one `}`, so a depth counter
+started at 0 on that line returns immediately. Start the count at 1 and iterate
+from `else_idx + 1`.
+
+Two cautions when reading the tool's output:
 
 - Switch-table case targets print as bare numbers. They shift whenever anything
   earlier changes size, so they are filtered out; a diff that is only numbers is
