@@ -1,3 +1,0 @@
-name: VerifyHarness
-main: harness.HarnessPlugin
-version: '1.0.0'

@@ -3,16 +3,15 @@ build/
 run/
 !gradle/wrapper/gradle-wrapper.jar
 
-# The verify subproject spins up a real server.
-/verify/build/
-/verify/run/
+# The verification build spins up a real server and downloads its own jars.
+/.verify/build/
+/.verify/run/
+/.verify/PlaceholderAPI.jar
+/.verify/.gradle/
+
+# Upstream release used as the comparison baseline. Not redistributable.
+/baseline/
 
 *.iml
 .idea/
 out/
-
-# Pre-existing decompiled DeluxeMenus 1.13.3 sources that lived in this directory
-# before this project was created. They target 1.13+ APIs and are not part of the build.
-/com/
-/META-INF/
-/*.yml

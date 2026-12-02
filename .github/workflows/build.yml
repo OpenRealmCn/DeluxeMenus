@@ -22,24 +22,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Builds, runs the unit tests, and runs checkBytecodeVersion, which fails
-      # the job if any class targets above Java 8.
+      # Builds and runs checkBytecodeVersion, which fails the job if any class
+      # targets above Java 8. These servers reject anything newer.
       - run: ./gradlew build --console=plain --stacktrace
 
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: NMS188-jar
+          name: DeluxeMenus-jar
           path: build/libs/*.jar
           if-no-files-found: error
 
-  integration:
+  smoke:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # 21 to run Gradle and the compile toolchain, 8 because Paper 1.8.8 cannot
-      # start on 21. setup-java leaves JAVA_HOME on the last version installed.
+      # 21 to run Gradle and compile, 8 because Paper 1.16.5 cannot start on 21.
+      # setup-java leaves JAVA_HOME on the last version installed.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -49,18 +49,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Gradle 9 itself needs 17+, so force the daemon onto 21.
+      - name: Download PlaceholderAPI
+        run: |
+          mkdir -p .verify
+          curl -sSL -o .verify/PlaceholderAPI.jar \
+            https://github.com/PlaceholderAPI/PlaceholderAPI/releases/download/2.12.3/PlaceholderAPI-2.12.3.jar
+
+      - name: Build plugin
+        run: ./gradlew build --console=plain
+
+      # Loads the rebuilt jar on a real Paper 1.16.5 server and fails if the plugin
+      # does not enable or the probe cannot observe it.
       #
-      # The installations.paths property REPLACES toolchain auto-detection, and
-      # JAVA_HOME_8_X64 is not a location Gradle discovers on its own, so JDK 8 has
-      # to be listed explicitly for the runServer launcher. 21 is listed too so the
-      # toolchain block never depends on what the daemon JVM happens to be.
-      #
-      # Launches a real Paper 1.8.8 server and asserts the NMS paths; the job fails
-      # if the harness reports a failure or the server dies before the checks run.
-      - name: Integration harness on a real server
+      # Gradle 9 needs 17+, so the daemon runs on 21. installations.paths replaces
+      # auto-detection, so both JDKs are listed: 8 for the server launch.
+      - name: Load the rebuilt jar on a real server
         run: >-
-          ./gradlew :verify:runServer --console=plain --stacktrace
+          ./gradlew -p .verify runServer -PdmJar=rebuilt --console=plain --stacktrace
           -Porg.gradle.java.installations.paths="$JAVA_HOME_8_X64,$JAVA_HOME_21_X64"
         env:
           JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
@@ -68,6 +73,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: harness-server-log
-          path: verify/run/logs/latest.log
+          name: probe-report
+          path: |
+            .verify/build/probe-*.txt
+            .verify/run/logs/latest.log
           if-no-files-found: warn
