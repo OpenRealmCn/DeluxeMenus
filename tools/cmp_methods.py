@@ -44,7 +44,9 @@ def dump(classpath: str, fqcn: str) -> dict:
 
         m = re.match(r"^(\d+):\s+(.*)$", stripped)
         if not m:
-            # class header / field declarations
+            # Class header, field declarations, and the lone numbers inside
+            # switch tables. Those numbers are case targets (byte offsets), so
+            # they shift whenever anything earlier in the method changes size.
             continue
 
         op = m.group(2)
@@ -53,6 +55,13 @@ def dump(classpath: str, fqcn: str) -> dict:
         op = re.sub(r"^\s*(if\w*|goto|jsr)\s+\d+", r"\1", op)  # branch target
         op = re.sub(r"\s+\d+$", "", op)             # trailing operand index
         op = re.sub(r"\s+", " ", op).strip()
+
+        # Switch table lines look like "1: 108" after offset stripping, i.e. a
+        # bare number followed by a colon or another number. They carry no
+        # behaviour, only layout.
+        if re.fullmatch(r"-?\d+(:\s*-?\d+)?", op):
+            continue
+
         methods.setdefault(current, []).append(op)
 
     return methods
