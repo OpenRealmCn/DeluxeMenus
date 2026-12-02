@@ -131,26 +131,26 @@ public class DeluxeMenusCommands implements CommandExecutor {
                }
 
                Collection<Menu> menus = Menu.getAllMenus();
-               if (menus != null && !menus.isEmpty()) {
-                  StringBuilder sb = new StringBuilder();
-                  boolean first = true;
-
-                  for (Menu menu : menus) {
-                     if (first) {
-                        first = false;
-                        sb.append("&f");
-                        sb.append(menu.getName());
-                     } else {
-                        sb.append("&b, &f");
-                        sb.append(menu.getName());
-                     }
-                  }
-
-                  this.plugin.sms(sender, sb.toString());
+               if (menus == null || menus.isEmpty()) {
+                  this.plugin.sms(sender, "&7No menus loaded..");
                   return true;
                }
 
-               this.plugin.sms(sender, "&7No menus loaded..");
+               StringBuilder sb = new StringBuilder();
+               boolean first = true;
+
+               for (Menu menu : menus) {
+                  if (first) {
+                     first = false;
+                     sb.append("&f");
+                     sb.append(menu.getName());
+                  } else {
+                     sb.append("&b, &f");
+                     sb.append(menu.getName());
+                  }
+               }
+
+               this.plugin.sms(sender, sb.toString());
                return true;
             }
 
@@ -161,37 +161,33 @@ public class DeluxeMenusCommands implements CommandExecutor {
                   return true;
                }
 
-               if (Menu.getAllMenus() != null && !Menu.getAllMenus().isEmpty()) {
-                  Player viewer = null;
-                  String placeholderPlayer = null;
+               if (Menu.getAllMenus() == null || Menu.getAllMenus().isEmpty()) {
+                  this.plugin.sms(sender, "&cThere are no menus loaded!");
+                  return true;
+               }
 
-                  for (String arg : args) {
-                     if (arg.startsWith("-p:")) {
-                        if (!sender.hasPermission("deluxemenus.placeholdersfor")) {
-                           this.plugin.sms(sender, "&cYou don't have permission to use the argument -p:<player>!");
-                           return true;
-                        }
+               Player viewer = null;
+               String placeholderPlayer = null;
 
-                        placeholderPlayer = arg.replace("-p:", "");
+               for (String arg : args) {
+                  if (arg.startsWith("-p:")) {
+                     if (!sender.hasPermission("deluxemenus.placeholdersfor")) {
+                        this.plugin.sms(sender, "&cYou don't have permission to use the argument -p:<player>!");
+                        return true;
                      }
+
+                     placeholderPlayer = arg.replace("-p:", "");
                   }
+               }
 
-                  if (args.length >= 3) {
-                     if (placeholderPlayer == null) {
-                        if (player && !sender.hasPermission("deluxemenus.open.others")) {
-                           this.plugin.sms(sender, "&cYou don't have permission to do that!");
-                           return true;
-                        }
-
-                        viewer = Bukkit.getPlayer(args[2]);
-                     } else {
-                        if (!player) {
-                           this.plugin.sms(sender, "&cYou must specify a player to open a menu for!");
-                           return true;
-                        }
-
-                        viewer = (Player)sender;
+               if (args.length >= 3) {
+                  if (placeholderPlayer == null) {
+                     if (player && !sender.hasPermission("deluxemenus.open.others")) {
+                        this.plugin.sms(sender, "&cYou don't have permission to do that!");
+                        return true;
                      }
+
+                     viewer = Bukkit.getPlayer(args[2]);
                   } else {
                      if (!player) {
                         this.plugin.sms(sender, "&cYou must specify a player to open a menu for!");
@@ -200,36 +196,40 @@ public class DeluxeMenusCommands implements CommandExecutor {
 
                      viewer = (Player)sender;
                   }
-
-                  if (viewer == null) {
-                     this.plugin.sms(sender, args[2] + " &cis not online!");
+               } else {
+                  if (!player) {
+                     this.plugin.sms(sender, "&cYou must specify a player to open a menu for!");
                      return true;
                   }
 
-                  if (placeholderPlayer != null) {
-                     Player placeholder = Bukkit.getServer().getPlayer(placeholderPlayer);
-                     if (placeholder == null) {
-                        this.plugin.sms(sender, placeholderPlayer + " &cis not online!");
-                        return true;
-                     }
+                  viewer = (Player)sender;
+               }
 
-                     if (placeholder.hasPermission("deluxemenus.placeholdersfor.exempt")) {
-                        this.plugin.sms(sender, placeholder.getName() + " &7is exempt from placeholder target arguments");
-                        return true;
-                     }
-                  }
-
-                  Menu menu = Menu.getMenu(args[1]);
-                  if (menu == null) {
-                     this.plugin.sms(sender, args[1] + " &cis not a valid menu!");
-                     return true;
-                  }
-
-                  menu.openMenu(viewer);
+               if (viewer == null) {
+                  this.plugin.sms(sender, args[2] + " &cis not online!");
                   return true;
                }
 
-               this.plugin.sms(sender, "&cThere are no menus loaded!");
+               if (placeholderPlayer != null) {
+                  Player placeholder = Bukkit.getServer().getPlayer(placeholderPlayer);
+                  if (placeholder == null) {
+                     this.plugin.sms(sender, placeholderPlayer + " &cis not online!");
+                     return true;
+                  }
+
+                  if (placeholder.hasPermission("deluxemenus.placeholdersfor.exempt")) {
+                     this.plugin.sms(sender, placeholder.getName() + " &7is exempt from placeholder target arguments");
+                     return true;
+                  }
+               }
+
+               Menu menu = Menu.getMenu(args[1]);
+               if (menu == null) {
+                  this.plugin.sms(sender, args[1] + " &cis not a valid menu!");
+                  return true;
+               }
+
+               menu.openMenu(viewer);
                return true;
             }
 
