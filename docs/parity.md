@@ -29,33 +29,37 @@ cannot be batched blindly.
 | Jar entries identical | 92 / 92 |
 | Resources byte-identical | 31 / 31 |
 | Classes byte-identical | 8 / 61 |
-| Classes instruction-identical | 51 / 61 |
+| Classes instruction-identical | 52 / 61 |
 | Functional equivalence | identical (14-line probe report) |
 
 `byte-identical` trails `instruction-identical` because a class whose instructions
 match can still differ in its debug line table. Aligning that is a separate,
 mechanical step (see Method).
 
-## Remaining 10 classes
+## Remaining 9 classes
 
 ```
 DeluxeMenusConfig            118   many scattered guards
-HasMetaRequirement            36   switch + ternaries
 PersistentMetaHandler         27   overloaded NMS tag methods
-Menu                          23
-PlayerListener                23
-Metrics                       19
+Menu                          14
+PlayerListener                14   nested onClick guards resisted conversion
+Metrics                       19   local slot numbering differs
 MenuHolder$1                  11
 DeluxeMenusCommands           10   local slot numbering differs
 MenuHolder                    10   index loop was decompiled as for-each
 ClickActionTask                3   switch default branch
 ```
 
-`MenuHolder` and `DeluxeMenusCommands` are the hardest shape seen so far: the
-decompiler rewrote indexed `for` loops as for-each, and collapsed or reordered local
-variable slots. Matching those means restoring the original loop and declaration
-order, not just inverting a guard — and a wrong guess changes behaviour, so each
-needs its own verification pass.
+Two shapes are the remaining hard cases:
+
+- **Local slot numbering.** `Metrics` and `DeluxeMenusCommands` differ only in which
+  slot a variable occupies (`aload 5` vs `aload 8`). That means the original declared
+  its locals in a different order; matching it means reordering declarations, which
+  cannot be inferred from the bytecode alone without care.
+- **Decompiler nested guards that are faithful.** `PlayerListener.onClick` is the one
+  case where converting `if (x instanceof Player) { ...whole body... }` to an early
+  return made the diff *worse* (14 → 20 lines). The nesting there is what the baseline
+  does; only the sibling methods needed inverting.
 
 ## Method
 
