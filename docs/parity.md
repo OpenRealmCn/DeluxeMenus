@@ -28,12 +28,26 @@ cannot be batched blindly.
 | --- | --- |
 | Jar entries identical | 92 / 92 |
 | Resources byte-identical | 31 / 31 |
-| Classes byte-identical | 4 / 61 |
-| Classes instruction-identical | 41 / 61 |
+| Classes byte-identical | 8 / 61 |
+| Classes instruction-identical | 43 / 61 |
+| Classes differing only in the line table | 5 / 61 |
 | Functional equivalence | identical (14-line probe report) |
 
-`classes byte-identical` being far below `instruction-identical` is expected: a class
-whose instructions match can still differ in the line table.
+The five classes that differ only in their line table are the cheapest remaining
+work: each needs blank-line adjustments so the debug table lands on the same lines
+the original source produced.
+
+```
+ClickActionTask$1          1 byte
+DeluxeMenusConfig$2        1 byte
+UpdateChecker$1            5 bytes
+UpdateChecker$1$1          3 bytes
+Metrics$SingleLineChart    9 bytes
+```
+
+`UpdateChecker`'s offsets are uneven (+2, +3, +3, +5, +5), so the original had extra
+lines partway through its body. Those need line-by-line alignment, not one block
+shift.
 
 ## Method
 
