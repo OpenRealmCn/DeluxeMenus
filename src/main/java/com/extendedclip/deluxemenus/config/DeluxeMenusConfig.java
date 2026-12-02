@@ -886,6 +886,7 @@ public class DeluxeMenusConfig {
                         req = new HasMetaRequirement(metaKey, c.getString(rPath + ".meta_type"), c.getString(rPath + ".value"), invert);
                      } else {
                         this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a key:, meta_type:, or value: entry");
+                        break;
                      }
                }
 
