@@ -760,158 +760,160 @@ public class DeluxeMenusConfig {
          String rPath = path + ".requirements." + key;
          if (!c.contains(rPath + ".type")) {
             this.plugin.getLogger().warning("No type set for requirement: " + key + " for path: " + rPath);
-         } else {
-            RequirementType type = RequirementType.getType(c.getString(rPath + ".type"));
-            if (type == null) {
+            continue;
+         }
+
+         RequirementType type = RequirementType.getType(c.getString(rPath + ".type"));
+         if (type == null) {
                this.plugin.getLogger().warning("Requirement type at path: " + rPath + " is not a valid requirement type!");
-            } else {
-               this.d("Requirement type: " + type.name());
-               Requirement req = null;
-               boolean invert = false;
-               switch (type) {
-                  case HAS_ITEM:
-                  case DOES_NOT_HAVE_ITEM:
-                     ItemStack item = null;
-                     if (c.contains(rPath + ".material")) {
-                        try {
-                           item = new ItemStack(Material.getMaterial(c.getString(rPath + ".material")));
-                        } catch (Exception ex) {
-                           this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not specify a valid Material name");
-                           break;
-                        }
-                     } else {
-                        this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain a material: entry");
-                        break;
-                     }
+            continue;
+         }
 
-                     if (c.contains(rPath + ".amount")) {
-                        item.setAmount(c.getInt(rPath + ".amount"));
-                     } else {
-                        this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain an amount: entry");
-                        break;
-                     }
-
-                     if (c.contains(rPath + ".data")) {
-                        item.setDurability((short)c.getInt(rPath + ".data"));
-                     }
-
-                     ItemMeta meta = item.getItemMeta();
-                     if (c.contains(rPath + ".name")) {
-                        meta.setDisplayName(c.getString(rPath + ".name"));
-                     }
-
-                     if (c.contains(rPath + ".lore")) {
-                        meta.setLore(c.getStringList(rPath + ".lore"));
-                     }
-
-                     item.setItemMeta(meta);
-                     invert = type == RequirementType.DOES_NOT_HAVE_ITEM;
-                     req = new HasItemRequirement(item, invert);
+         this.d("Requirement type: " + type.name());
+         Requirement req = null;
+         boolean invert = false;
+         switch (type) {
+            case HAS_ITEM:
+            case DOES_NOT_HAVE_ITEM:
+               ItemStack item = null;
+               if (c.contains(rPath + ".material")) {
+                  try {
+                     item = new ItemStack(Material.getMaterial(c.getString(rPath + ".material")));
+                  } catch (Exception ex) {
+                     this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not specify a valid Material name");
                      break;
-                  case HAS_PERMISSION:
-                  case DOES_NOT_HAVE_PERMISSION:
-                     if (c.contains(rPath + ".permission")) {
-                        invert = type == RequirementType.DOES_NOT_HAVE_PERMISSION;
-                        req = new HasPermissionRequirement(c.getString(rPath + ".permission"), invert);
-                     } else {
-                        this.plugin.getLogger().warning("has permission requirement at path: " + rPath + " does not contain a permission: entry");
-                     }
-                     break;
-                  case JAVASCRIPT:
-                     if (c.contains(rPath + ".expression")) {
-                        req = new JavascriptRequirement(c.getString(rPath + ".expression"));
-                     } else {
-                        this.plugin.getLogger().warning("javascript requirement at path: " + rPath + " does not contain an expression: entry");
-                     }
-                     break;
-                  case EQUAL_TO:
-                  case GREATER_THAN:
-                  case GREATER_THAN_EQUAL_TO:
-                  case LESS_THAN:
-                  case LESS_THAN_EQUAL_TO:
-                  case STRING_CONTAINS:
-                  case STRING_EQUALS:
-                  case STRING_EQUALS_IGNORECASE:
-                  case STRING_DOES_NOT_CONTAIN:
-                  case STRING_DOES_NOT_EQUAL:
-                  case STRING_DOES_NOT_EQUAL_IGNORECASE:
-                     if (c.contains(rPath + ".input") && c.contains(rPath + ".output")) {
-                        req = new InputResultRequirement(type, c.getString(rPath + ".input"), c.getString(rPath + ".output"));
-                     } else {
-                        this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain both input: and output: entries");
-                     }
-                     break;
-                  case HAS_MONEY:
-                  case DOES_NOT_HAVE_MONEY:
-                     if (c.contains(rPath + ".amount")) {
-                        invert = type == RequirementType.DOES_NOT_HAVE_MONEY;
-                        req = new HasMoneyRequirement(c.getLong(rPath + ".amount"), invert, c.getString("placeholder", null));
-                     } else {
-                        this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain an amount: entry");
-                     }
-                     break;
-                  case REGEX_MATCHES:
-                  case REGEX_DOES_NOT_MATCH:
-                     if (c.contains(rPath + ".input") && c.contains(rPath + ".regex")) {
-                        java.util.regex.Pattern p = java.util.regex.Pattern.compile(c.getString(rPath + ".regex"));
-                        invert = type == RequirementType.REGEX_DOES_NOT_MATCH;
-                        req = new RegexMatchesRequirement(p, c.getString(rPath + ".input"), invert);
-                     } else {
-                        this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a input: or regex: entry");
-                     }
-                     break;
-                  case IS_NEAR:
-                  case IS_NOT_NEAR:
-                     if (c.contains(rPath + ".location") && c.contains(rPath + ".distance")) {
-                        invert = type == RequirementType.IS_NOT_NEAR;
-                        Location loc = LocationUtils.deserializeLocation(c.getString(rPath + ".location"));
-                        if (loc == null) {
-                           this.plugin
-                              .getLogger()
-                              .warning("requirement at path: " + rPath + " has an invalid location. Format is location: <world>,<x>,<y>,<z>");
-                        }
-
-                        req = new IsNearRequirement(loc, c.getInt(rPath + ".distance"), invert);
-                     } else {
-                        this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a location: or distance: entry");
-                     }
-                     break;
-                  case HAS_META:
-                  case DOES_NOT_HAVE_META:
-                     if (!this.plugin.getNms().hasPersistentMetaAPI()) {
-                        this.plugin.getLogger().warning("has meta requirement is not available for your server version!");
-                        break;
-                     } else if (c.contains(rPath + ".key") && c.contains(rPath + ".meta_type") && c.contains(rPath + ".value")) {
-                        String metaKey = c.getString(rPath + ".key");
-                        invert = type == RequirementType.DOES_NOT_HAVE_META;
-                        req = new HasMetaRequirement(metaKey, c.getString(rPath + ".meta_type"), c.getString(rPath + ".value"), invert);
-                     } else {
-                        this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a key:, meta_type:, or value: entry");
-                        break;
-                     }
-                  default:
-                     break;
+                  }
+               } else {
+                  this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain a material: entry");
+                  break;
                }
 
-               if (req != null) {
-                  ClickHandler requirementSuccessHandler = null;
-                  ClickHandler requirementDenyHandler = null;
-                  if (c.contains(rPath + ".success_commands")) {
-                     this.d("Requirement has success commands");
-                     requirementSuccessHandler = this.getClickHandler(c, rPath + ".success_commands");
-                  }
-
-                  if (c.contains(rPath + ".deny_commands")) {
-                     this.d("Requirement has deny commands");
-                     requirementDenyHandler = this.getClickHandler(c, rPath + ".deny_commands");
-                  }
-
-                  req.setOptional(c.getBoolean(rPath + ".optional", false));
-                  req.setSuccessHandler(requirementSuccessHandler);
-                  req.setDenyHandler(requirementDenyHandler);
-                  requirements.add(req);
+               if (c.contains(rPath + ".amount")) {
+                  item.setAmount(c.getInt(rPath + ".amount"));
+               } else {
+                  this.plugin.getLogger().warning("has item requirement at path: " + rPath + " does not contain an amount: entry");
+                  break;
                }
+
+               if (c.contains(rPath + ".data")) {
+                  item.setDurability((short)c.getInt(rPath + ".data"));
+               }
+
+               ItemMeta meta = item.getItemMeta();
+               if (c.contains(rPath + ".name")) {
+                  meta.setDisplayName(c.getString(rPath + ".name"));
+               }
+
+               if (c.contains(rPath + ".lore")) {
+                  meta.setLore(c.getStringList(rPath + ".lore"));
+               }
+
+               item.setItemMeta(meta);
+               invert = type == RequirementType.DOES_NOT_HAVE_ITEM;
+               req = new HasItemRequirement(item, invert);
+               break;
+            case HAS_PERMISSION:
+            case DOES_NOT_HAVE_PERMISSION:
+               if (c.contains(rPath + ".permission")) {
+                  invert = type == RequirementType.DOES_NOT_HAVE_PERMISSION;
+                  req = new HasPermissionRequirement(c.getString(rPath + ".permission"), invert);
+               } else {
+                  this.plugin.getLogger().warning("has permission requirement at path: " + rPath + " does not contain a permission: entry");
+               }
+               break;
+            case JAVASCRIPT:
+               if (c.contains(rPath + ".expression")) {
+                  req = new JavascriptRequirement(c.getString(rPath + ".expression"));
+               } else {
+                  this.plugin.getLogger().warning("javascript requirement at path: " + rPath + " does not contain an expression: entry");
+               }
+               break;
+            case EQUAL_TO:
+            case GREATER_THAN:
+            case GREATER_THAN_EQUAL_TO:
+            case LESS_THAN:
+            case LESS_THAN_EQUAL_TO:
+            case STRING_CONTAINS:
+            case STRING_EQUALS:
+            case STRING_EQUALS_IGNORECASE:
+            case STRING_DOES_NOT_CONTAIN:
+            case STRING_DOES_NOT_EQUAL:
+            case STRING_DOES_NOT_EQUAL_IGNORECASE:
+               if (c.contains(rPath + ".input") && c.contains(rPath + ".output")) {
+                  req = new InputResultRequirement(type, c.getString(rPath + ".input"), c.getString(rPath + ".output"));
+               } else {
+                  this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain both input: and output: entries");
+               }
+               break;
+            case HAS_MONEY:
+            case DOES_NOT_HAVE_MONEY:
+               if (c.contains(rPath + ".amount")) {
+                  invert = type == RequirementType.DOES_NOT_HAVE_MONEY;
+                  req = new HasMoneyRequirement(c.getLong(rPath + ".amount"), invert, c.getString("placeholder", null));
+               } else {
+                  this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain an amount: entry");
+               }
+               break;
+            case REGEX_MATCHES:
+            case REGEX_DOES_NOT_MATCH:
+               if (c.contains(rPath + ".input") && c.contains(rPath + ".regex")) {
+                  java.util.regex.Pattern p = java.util.regex.Pattern.compile(c.getString(rPath + ".regex"));
+                  invert = type == RequirementType.REGEX_DOES_NOT_MATCH;
+                  req = new RegexMatchesRequirement(p, c.getString(rPath + ".input"), invert);
+               } else {
+                  this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a input: or regex: entry");
+               }
+               break;
+            case IS_NEAR:
+            case IS_NOT_NEAR:
+               if (c.contains(rPath + ".location") && c.contains(rPath + ".distance")) {
+                  invert = type == RequirementType.IS_NOT_NEAR;
+                  Location loc = LocationUtils.deserializeLocation(c.getString(rPath + ".location"));
+                  if (loc == null) {
+                     this.plugin
+                        .getLogger()
+                        .warning("requirement at path: " + rPath + " has an invalid location. Format is location: <world>,<x>,<y>,<z>");
+                  }
+
+                  req = new IsNearRequirement(loc, c.getInt(rPath + ".distance"), invert);
+               } else {
+                  this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a location: or distance: entry");
+               }
+               break;
+            case HAS_META:
+            case DOES_NOT_HAVE_META:
+               if (!this.plugin.getNms().hasPersistentMetaAPI()) {
+                  this.plugin.getLogger().warning("has meta requirement is not available for your server version!");
+                  break;
+               } else if (c.contains(rPath + ".key") && c.contains(rPath + ".meta_type") && c.contains(rPath + ".value")) {
+                  String metaKey = c.getString(rPath + ".key");
+                  invert = type == RequirementType.DOES_NOT_HAVE_META;
+                  req = new HasMetaRequirement(metaKey, c.getString(rPath + ".meta_type"), c.getString(rPath + ".value"), invert);
+               } else {
+                  this.plugin.getLogger().warning("requirement at path: " + rPath + " does not contain a key:, meta_type:, or value: entry");
+                  break;
+               }
+            default:
+               break;
+         }
+
+         if (req != null) {
+            ClickHandler requirementSuccessHandler = null;
+            ClickHandler requirementDenyHandler = null;
+            if (c.contains(rPath + ".success_commands")) {
+               this.d("Requirement has success commands");
+               requirementSuccessHandler = this.getClickHandler(c, rPath + ".success_commands");
             }
+
+            if (c.contains(rPath + ".deny_commands")) {
+               this.d("Requirement has deny commands");
+               requirementDenyHandler = this.getClickHandler(c, rPath + ".deny_commands");
+            }
+
+            req.setOptional(c.getBoolean(rPath + ".optional", false));
+            req.setSuccessHandler(requirementSuccessHandler);
+            req.setDenyHandler(requirementDenyHandler);
+            requirements.add(req);
          }
       }
 
