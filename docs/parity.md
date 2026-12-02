@@ -50,13 +50,19 @@ would need 78 extra lines spread through the file to put each nested class on th
 line the original used. That means reconstructing the original line layout, which
 the decompiled source does not preserve.
 
-## Remaining 4 classes, 4 methods
+## Remaining 4 classes, 3 methods
 
 ```
 DeluxeMenusConfig        3 of 16 methods   loadMenuItems, getRequirements, d
 ClickActionTask          1 of 2  methods   run
 Metrics                  0 of 13 methods  identical (line table only)
 ```
+
+`loadMenuItems` is down to its final hunk: `slotPriorityMap`'s lookup. Three
+shapes were tried and none matches the baseline's single `ifeq` there —
+`containsKey && get != null`, a plain null check, and a single `get` into a
+local. Left at the original `containsKey` form, which is at least semantically
+what the bytecode does.
 
 `Menu`, `PlayerListener`, `MenuHolder`, `MenuHolder$1`, `Metrics`,
 `DeluxeMenusConfig.loadMenu` and `DeluxeMenusCommands` reached full instruction
@@ -81,6 +87,17 @@ python tools/cmp_methods.py com.extendedclip.deluxemenus.config.DeluxeMenusConfi
 
 It prints `N of M methods differ` and a per-method unified diff, which turns a
 113-line wall into a short list.
+
+### Use a targeted reverse, not `git checkout --`
+
+`git checkout -- <file>` reverts *every* change in that file, not the last
+experiment. One attempt to undo a single `slotPriorityMap` tweak wiped five
+verified edits made earlier in the same round. Use `git diff` plus an explicit
+reverse patch, or commit after each verified change so the good state is
+recoverable with `git checkout -- <file>` without losing anything.
+
+This is cheap to avoid and expensive to notice: the build still passed, the file
+still looked plausible, and only the diff count revealed the loss.
 
 ### Guard flattening can change behaviour, not just bytes
 
