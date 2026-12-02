@@ -937,63 +937,64 @@ public class DeluxeMenusConfig {
 
    private ClickHandler getClickHandler(FileConfiguration c, String configPath) {
       List<String> commands = c.getStringList(configPath);
-      if (commands != null && !commands.isEmpty()) {
-         final List<ClickAction> actions = new ArrayList<>();
-
-         for (String command : commands) {
-            if (command != null && !command.isEmpty()) {
-               ActionType type = ActionType.getType(command);
-               if (type != null) {
-                  command = command.replace(type.getIdentifier(), "");
-                  if (command.startsWith(" ")) {
-                     command = command.trim();
-                  }
-
-                  ClickAction action = new ClickAction(type, command);
-                  Matcher d = DELAY_MATCHER.matcher(command);
-                  if (d.find()) {
-                     action.setDelay(d.group(3));
-                     command = command.replaceAll(d.group(), "");
-                  }
-
-                  Matcher ch = CHANCE_MATCHER.matcher(command);
-                  if (ch.find()) {
-                     action.setChance(ch.group(3));
-                     command = command.replaceAll(ch.group(), "");
-                  }
-
-                  action.setExecutable(command);
-                  actions.add(action);
-               }
-            }
-         }
-
-         ClickHandler handler = null;
-         if (!actions.isEmpty()) {
-            handler = new ClickHandler() {
-               @Override
-               public void onClick(MenuHolder holder) {
-                  for (ClickAction action : actions) {
-                     if (!action.checkChance(holder)) {
-                        continue;
-                     }
-
-                     String ex = holder.setPlaceholders(action.getExecutable());
-                     if (action.hasDelay()) {
-                        new ClickActionTask(holder.getViewer().getName(), action.getType(), ex)
-                           .runTaskLater(DeluxeMenusConfig.this.plugin, action.getDelay(holder));
-                     } else {
-                        new ClickActionTask(holder.getViewer().getName(), action.getType(), ex).runTask(DeluxeMenusConfig.this.plugin);
-                     }
-                  }
-               }
-            };
-         }
-
-         return handler;
-      } else {
+      if (commands == null || commands.isEmpty()) {
          return null;
       }
+      final List<ClickAction> actions = new ArrayList<>();
+
+      for (String command : commands) {
+         if (command == null || command.isEmpty()) {
+            continue;
+         }
+         ActionType type = ActionType.getType(command);
+         if (type == null) {
+            continue;
+         }
+         command = command.replace(type.getIdentifier(), "");
+         if (command.startsWith(" ")) {
+            command = command.trim();
+         }
+
+         ClickAction action = new ClickAction(type, command);
+         Matcher d = DELAY_MATCHER.matcher(command);
+         if (d.find()) {
+            action.setDelay(d.group(3));
+            command = command.replaceAll(d.group(), "");
+         }
+
+         Matcher ch = CHANCE_MATCHER.matcher(command);
+         if (ch.find()) {
+            action.setChance(ch.group(3));
+            command = command.replaceAll(ch.group(), "");
+         }
+
+         action.setExecutable(command);
+         actions.add(action);
+      }
+
+      ClickHandler handler = null;
+      if (!actions.isEmpty()) {
+         handler = new ClickHandler() {
+            @Override
+            public void onClick(MenuHolder holder) {
+               for (ClickAction action : actions) {
+                  if (!action.checkChance(holder)) {
+                     continue;
+                  }
+
+                  String ex = holder.setPlaceholders(action.getExecutable());
+                  if (action.hasDelay()) {
+                     new ClickActionTask(holder.getViewer().getName(), action.getType(), ex)
+                        .runTaskLater(DeluxeMenusConfig.this.plugin, action.getDelay(holder));
+                  } else {
+                     new ClickActionTask(holder.getViewer().getName(), action.getType(), ex).runTask(DeluxeMenusConfig.this.plugin);
+                  }
+               }
+            }
+         };
+      }
+
+      return handler;
    }
 
    public void d(String msg) {
