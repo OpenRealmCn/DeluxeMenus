@@ -17,6 +17,10 @@ public class RegexMatchesRequirement extends Requirement {
    @Override
    public boolean evaluate(MenuHolder holder) {
       String toCheck = holder.setPlaceholders(this.input);
-      return this.invert ? !this.pattern.matcher(holder.setPlaceholders(toCheck)).find() : this.pattern.matcher(holder.setPlaceholders(toCheck)).find();
+      if (this.invert) {
+         return !this.pattern.matcher(holder.setPlaceholders(toCheck)).find();
+      }
+
+      return this.pattern.matcher(holder.setPlaceholders(toCheck)).find();
    }
 }

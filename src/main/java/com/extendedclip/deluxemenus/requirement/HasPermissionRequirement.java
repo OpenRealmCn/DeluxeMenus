@@ -14,6 +14,10 @@ public class HasPermissionRequirement extends Requirement {
    @Override
    public boolean evaluate(MenuHolder holder) {
       String check = holder.setPlaceholders(this.perm);
-      return this.invert ? !holder.getViewer().hasPermission(check) : holder.getViewer().hasPermission(check);
+      if (this.invert) {
+         return !holder.getViewer().hasPermission(check);
+      }
+
+      return holder.getViewer().hasPermission(check);
    }
 }

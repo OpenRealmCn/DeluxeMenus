@@ -14,8 +14,10 @@ public class HasItemRequirement extends Requirement {
 
    @Override
    public boolean evaluate(MenuHolder holder) {
-      return this.invert
-         ? !holder.getViewer().getInventory().containsAtLeast(this.item, this.item.getAmount())
-         : holder.getViewer().getInventory().containsAtLeast(this.item, this.item.getAmount());
+      if (this.invert) {
+         return !holder.getViewer().getInventory().containsAtLeast(this.item, this.item.getAmount());
+      }
+
+      return holder.getViewer().getInventory().containsAtLeast(this.item, this.item.getAmount());
    }
 }

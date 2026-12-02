@@ -35,26 +35,26 @@ public class Expansion extends PlaceholderExpansion {
          return null;
       }
 
-      if (!identifier.startsWith("meta_")) {
-         return null;
+      if (identifier.startsWith("meta_")) {
+         if (!this.plugin.getNms().hasPersistentMetaAPI()) {
+            return null;
+         }
+
+         identifier = PlaceholderAPI.setBracketPlaceholders(offlinePlayer, identifier);
+         identifier = identifier.replace("meta_", "");
+         if (!identifier.contains("_")) {
+            return null;
+         }
+
+         String[] parts = identifier.split("_");
+         if (parts.length < 3) {
+            return null;
+         }
+
+         String defaultVal = String.join(" ", Arrays.asList(parts).subList(2, parts.length));
+         return String.valueOf(this.plugin.getPersistentMetaHandler().getMeta((Player)offlinePlayer, parts[0], parts[1], defaultVal));
       }
 
-      if (!this.plugin.getNms().hasPersistentMetaAPI()) {
-         return null;
-      }
-
-      identifier = PlaceholderAPI.setBracketPlaceholders(offlinePlayer, identifier);
-      identifier = identifier.replace("meta_", "");
-      if (!identifier.contains("_")) {
-         return null;
-      }
-
-      String[] parts = identifier.split("_");
-      if (parts.length < 3) {
-         return null;
-      }
-
-      String defaultVal = String.join(" ", Arrays.asList(parts).subList(2, parts.length));
-      return String.valueOf(this.plugin.getPersistentMetaHandler().getMeta((Player)offlinePlayer, parts[0], parts[1], defaultVal));
+      return null;
    }
 }

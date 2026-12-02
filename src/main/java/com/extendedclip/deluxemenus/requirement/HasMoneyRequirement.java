@@ -32,8 +32,10 @@ public class HasMoneyRequirement extends Requirement {
          }
       }
 
-      return this.invert
-         ? !this.getInstance().getVault().hasEnough(holder.getViewer(), amount)
-         : this.getInstance().getVault().hasEnough(holder.getViewer(), amount);
+      if (this.invert) {
+         return !this.getInstance().getVault().hasEnough(holder.getViewer(), amount);
+      }
+
+      return this.getInstance().getVault().hasEnough(holder.getViewer(), amount);
    }
 }
