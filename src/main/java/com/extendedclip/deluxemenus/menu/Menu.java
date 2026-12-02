@@ -100,10 +100,12 @@ public class Menu extends Command {
 
    private void removeCommand() {
       if (commandMap != null && this.registersCommand()) {
+         Field cMap;
+         Field knownCommands;
          try {
-            Field cMap = Bukkit.getServer().getClass().getDeclaredField("commandMap");
+            cMap = Bukkit.getServer().getClass().getDeclaredField("commandMap");
             cMap.setAccessible(true);
-            Field knownCommands = SimpleCommandMap.class.getDeclaredField("knownCommands");
+            knownCommands = SimpleCommandMap.class.getDeclaredField("knownCommands");
             knownCommands.setAccessible(true);
             ((Map)knownCommands.get((SimpleCommandMap)cMap.get(Bukkit.getServer()))).remove(this.getName());
             boolean unregistered = this.unregister((CommandMap)cMap.get(Bukkit.getServer()));
