@@ -53,13 +53,33 @@ the decompiled source does not preserve.
 ## Remaining 6 classes
 
 ```
-DeluxeMenusConfig            113   many scattered guards
+DeluxeMenusConfig            167 lines measured, 4 of 16 methods differ
 Metrics                       19   local slot numbering differs
 Menu                          14   local slot numbering in removeCommand
 PlayerListener                14   nested onClick guards are faithful
 DeluxeMenusCommands           10   PlaceholderAPI overload picks a wider type
 ClickActionTask                3   switch epilogue (javac folds it)
 ```
+
+Work on a large class is easier with the method-level view:
+
+```bash
+python tools/cmp_methods.py com.extendedclip.deluxemenus.config.DeluxeMenusConfig
+```
+
+It prints `N of M methods differ` and a per-method unified diff, which turns a
+113-line wall into a short list. For `DeluxeMenusConfig` that list is
+`loadMenu`, `loadMenuItems`, `getRequirements` and `d`.
+
+Two cautions when reading its output:
+
+- Switch-table case targets print as bare numbers. They shift whenever anything
+  earlier changes size, so they are filtered out; a diff that is only numbers is
+  not a real difference.
+- Restrict a rewrite to the target method's line range. `DeluxeMenusConfig` has an
+  identical `if (type != null) {` at line 372 (outside any loop) and again inside
+  `getClickHandler`; a global text replace converts the wrong one and produces
+  `continue outside loop`.
 
 Three hard shapes remain:
 
