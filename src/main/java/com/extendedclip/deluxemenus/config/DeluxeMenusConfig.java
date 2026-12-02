@@ -198,19 +198,19 @@ public class DeluxeMenusConfig {
       }
 
       Set<String> keys = c.getConfigurationSection("gui_menus").getKeys(false);
-      if (keys != null && !keys.isEmpty()) {
-         for (String key : keys) {
-            if (c.contains("gui_menus." + key + ".file")) {
-               this.loadMenuFromFile(key);
-            } else {
-               this.loadMenu(c, key, true);
-            }
-         }
-
-         return Menu.getLoadedMenuSize();
-      } else {
+      if (keys == null || keys.isEmpty()) {
          return 0;
       }
+
+      for (String key : keys) {
+         if (c.contains("gui_menus." + key + ".file")) {
+            this.loadMenuFromFile(key);
+         } else {
+            this.loadMenu(c, key, true);
+         }
+      }
+
+      return Menu.getLoadedMenuSize();
    }
 
    public boolean loadMenuFromFile(String menuName) {
@@ -341,7 +341,7 @@ public class DeluxeMenusConfig {
                } else {
                   int remainder = size % 9;
                   if (remainder > 0) {
-                     size++;
+                     size = size + 1;
                   }
 
                   size = Math.min(size, 54);
@@ -925,7 +925,7 @@ public class DeluxeMenusConfig {
 
          for (Requirement req : requirements) {
             if (!req.isOptional()) {
-               required = required++;
+               required++;
             }
          }
 
