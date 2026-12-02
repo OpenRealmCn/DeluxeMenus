@@ -15,7 +15,7 @@ public class RequirementList {
 
       for (Requirement r : this.getRequirements()) {
          if (r.evaluate(holder)) {
-            successful++;
+            successful = successful + 1;
             if (r.getSuccessHandler() != null) {
                r.getSuccessHandler().onClick(holder);
             }

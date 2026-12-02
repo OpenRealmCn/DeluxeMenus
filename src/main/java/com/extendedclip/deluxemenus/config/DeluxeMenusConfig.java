@@ -974,14 +974,16 @@ public class DeluxeMenusConfig {
                @Override
                public void onClick(MenuHolder holder) {
                   for (ClickAction action : actions) {
-                     if (action.checkChance(holder)) {
-                        String ex = holder.setPlaceholders(action.getExecutable());
-                        if (action.hasDelay()) {
-                           new ClickActionTask(holder.getViewer().getName(), action.getType(), ex)
-                              .runTaskLater(DeluxeMenusConfig.this.plugin, action.getDelay(holder));
-                        } else {
-                           new ClickActionTask(holder.getViewer().getName(), action.getType(), ex).runTask(DeluxeMenusConfig.this.plugin);
-                        }
+                     if (!action.checkChance(holder)) {
+                        continue;
+                     }
+
+                     String ex = holder.setPlaceholders(action.getExecutable());
+                     if (action.hasDelay()) {
+                        new ClickActionTask(holder.getViewer().getName(), action.getType(), ex)
+                           .runTaskLater(DeluxeMenusConfig.this.plugin, action.getDelay(holder));
+                     } else {
+                        new ClickActionTask(holder.getViewer().getName(), action.getType(), ex).runTask(DeluxeMenusConfig.this.plugin);
                      }
                   }
                }
