@@ -265,149 +265,149 @@ public class DeluxeMenusConfig {
       if (!c.contains(pre + "menu_title")) {
          this.plugin.getLogger().warning("Menu title for menu: " + key + " is not present!");
          this.plugin.getLogger().warning("Skipping menu: " + key);
-      } else {
-         String title = null;
-         if (c.isString(pre + "menu_title")) {
-            title = c.getString(pre + "menu_title");
-         } else if (c.isList(pre + "menu_title")) {
-            title = (String)c.getStringList(pre + "menu_title").get(0);
+         return;
+      }
+      String title = null;
+      if (c.isString(pre + "menu_title")) {
+         title = c.getString(pre + "menu_title");
+      } else if (c.isList(pre + "menu_title")) {
+         title = (String)c.getStringList(pre + "menu_title").get(0);
+      }
+
+      if (title == null || title.isEmpty()) {
+         this.plugin.getLogger().warning("Menu title for menu: " + key + " is invalid!");
+         this.plugin.getLogger().warning("Skipping menu: " + key);
+         return;
+      }
+      InventoryType type = null;
+      if (c.contains(pre + "inventory_type")) {
+         try {
+            type = InventoryType.valueOf(c.getString(pre + "inventory_type"));
+         } catch (Exception ex) {
+            this.plugin.getLogger().warning("Inventory type for menu: " + key + " is invalid!");
+            this.plugin.getLogger().warning("Valid Inventory types: " + InventoryType.values().toString());
          }
+      }
 
-         if (title != null && !title.isEmpty()) {
-            InventoryType type = null;
-            if (c.contains(pre + "inventory_type")) {
-               try {
-                  type = InventoryType.valueOf(c.getString(pre + "inventory_type"));
-               } catch (Exception ex) {
-                  this.plugin.getLogger().warning("Inventory type for menu: " + key + " is invalid!");
-                  this.plugin.getLogger().warning("Valid Inventory types: " + InventoryType.values().toString());
-               }
-            }
+      if (c.isString(pre + "menu_title")) {
+         title = c.getString(pre + "menu_title");
+      } else if (c.isList(pre + "menu_title")) {
+         title = (String)c.getStringList(pre + "menu_title").get(0);
+      }
 
-            if (c.isString(pre + "menu_title")) {
-               title = c.getString(pre + "menu_title");
-            } else if (c.isList(pre + "menu_title")) {
-               title = (String)c.getStringList(pre + "menu_title").get(0);
-            }
-
-            List<String> openCommands = new ArrayList<>();
-            if (c.contains(pre + "open_command")) {
-               if (c.isString(pre + "open_command")) {
-                  String cmd = c.getString(pre + "open_command");
-                  if (cmd == null || cmd.isEmpty()) {
-                     this.plugin.getLogger().warning("open_command specified for menu: " + key + " is empty!");
-                     this.plugin.getLogger().warning("Skipping menu: " + key);
-                     return;
-                  }
-
-                  if (Menu.isMenuCommand(cmd)) {
-                     this.plugin.getLogger().warning("open_command specified for menu: " + key + " already exists for another menu!");
-                     this.plugin.getLogger().warning("Skipping menu: " + key);
-                     return;
-                  }
-
-                  openCommands.add(cmd.toLowerCase());
-               } else if (c.isList(pre + "open_command")) {
-                  List<String> cmds = c.getStringList(pre + "open_command");
-                  if (cmds == null || cmds.isEmpty()) {
-                     this.plugin.getLogger().warning("open_command list specified for menu: " + key + " is empty!");
-                     this.plugin.getLogger().warning("Skipping menu: " + key);
-                     return;
-                  }
-
-                  for (String cmd : cmds) {
-                     if (Menu.isMenuCommand(cmd)) {
-                        this.plugin.getLogger().warning("command: " + cmd + " specified for menu: " + key + " already exists for another menu!");
-                        this.plugin.getLogger().warning("Skipping command: " + cmd + " in menu: " + key);
-                     } else {
-                        openCommands.add(cmd.toLowerCase());
-                     }
-                  }
-               }
-            }
-
-            int size = 54;
-            if (!c.contains(pre + "size")) {
-               this.plugin.getLogger().warning("Menu size for menu: " + key + " is not present!");
-               this.plugin.getLogger().warning("Using default size of 54");
-            } else {
-               size = c.getInt(pre + "size");
-               if (size < 9) {
-                  size = 54;
-               }
-
-               if (size > 54) {
-                  size = 54;
-               } else {
-                  int remainder = size % 9;
-                  if (remainder > 0) {
-                     size = size + 1;
-                  }
-
-                  size = Math.min(size, 54);
-               }
-            }
-
-            RequirementList orl = null;
-            if (c.contains(pre + "open_requirement")) {
-               orl = this.getRequirements(c, pre + "open_requirement");
-            }
-
-            Map<Integer, TreeMap<Integer, MenuItem>> items = this.loadMenuItems(c, key, mainConfig);
-            if (items != null && !items.isEmpty()) {
-               Menu menu;
-               if (openCommands.isEmpty()) {
-                  menu = new Menu(key, title, items, size);
-               } else {
-                  boolean registerCommand = c.getBoolean(pre + "register_command", false);
-                  List<String> args = null;
-                  if (c.contains(pre + "args") && c.isList(pre + "args")) {
-                     args = c.getStringList(pre + "args");
-                  }
-
-                  menu = new Menu(key, title, items, size, openCommands, registerCommand, args);
-                  menu.setArgUsageMessage(c.getString(pre + "args_usage_message", null));
-               }
-
-               if (type != null) {
-                  menu.setInventoryType(type);
-               }
-
-               if (orl != null && orl.getRequirements() != null) {
-                  menu.setOpenRequirements(orl);
-               }
-
-               if (c.contains(pre + "open_commands")) {
-                  ClickHandler openHandler = this.getClickHandler(c, pre + "open_commands");
-                  if (openHandler != null) {
-                     menu.setOpenHandler(openHandler);
-                  }
-               }
-
-               if (c.contains(pre + "close_commands")) {
-                  ClickHandler closeHandler = this.getClickHandler(c, pre + "close_commands");
-                  if (closeHandler != null) {
-                     menu.setCloseHandler(closeHandler);
-                  }
-               }
-
-               int updateInterval = 10;
-               if (c.contains(pre + "update_interval")) {
-                  int update = c.getInt(pre + "update_interval");
-                  if (update >= 1) {
-                     updateInterval = update;
-                  }
-               }
-
-               menu.setUpdateInterval(updateInterval);
-            } else {
-               this.plugin.getLogger().warning("Failed to load menu items for menu: " + key);
+      List<String> openCommands = new ArrayList<>();
+      if (c.contains(pre + "open_command")) {
+         if (c.isString(pre + "open_command")) {
+            String cmd = c.getString(pre + "open_command");
+            if (cmd == null || cmd.isEmpty()) {
+               this.plugin.getLogger().warning("open_command specified for menu: " + key + " is empty!");
                this.plugin.getLogger().warning("Skipping menu: " + key);
+               return;
             }
-         } else {
-            this.plugin.getLogger().warning("Menu title for menu: " + key + " is invalid!");
-            this.plugin.getLogger().warning("Skipping menu: " + key);
+
+            if (Menu.isMenuCommand(cmd)) {
+               this.plugin.getLogger().warning("open_command specified for menu: " + key + " already exists for another menu!");
+               this.plugin.getLogger().warning("Skipping menu: " + key);
+               return;
+            }
+
+            openCommands.add(cmd.toLowerCase());
+         } else if (c.isList(pre + "open_command")) {
+            List<String> cmds = c.getStringList(pre + "open_command");
+            if (cmds == null || cmds.isEmpty()) {
+               this.plugin.getLogger().warning("open_command list specified for menu: " + key + " is empty!");
+               this.plugin.getLogger().warning("Skipping menu: " + key);
+               return;
+            }
+
+            for (String cmd : cmds) {
+               if (Menu.isMenuCommand(cmd)) {
+                  this.plugin.getLogger().warning("command: " + cmd + " specified for menu: " + key + " already exists for another menu!");
+                  this.plugin.getLogger().warning("Skipping command: " + cmd + " in menu: " + key);
+               } else {
+                  openCommands.add(cmd.toLowerCase());
+               }
+            }
          }
+      }
+
+      int size = 54;
+      if (!c.contains(pre + "size")) {
+         this.plugin.getLogger().warning("Menu size for menu: " + key + " is not present!");
+         this.plugin.getLogger().warning("Using default size of 54");
+         return;
+      }
+      size = c.getInt(pre + "size");
+      if (size < 9) {
+         size = 54;
+      }
+
+      if (size > 54) {
+         size = 54;
+      } else {
+         int remainder = size % 9;
+         if (remainder > 0) {
+            size = size + 1;
+         }
+
+         size = Math.min(size, 54);
+      }
+
+      RequirementList orl = null;
+      if (c.contains(pre + "open_requirement")) {
+         orl = this.getRequirements(c, pre + "open_requirement");
+      }
+
+      Map<Integer, TreeMap<Integer, MenuItem>> items = this.loadMenuItems(c, key, mainConfig);
+      if (items != null && !items.isEmpty()) {
+         Menu menu;
+         if (openCommands.isEmpty()) {
+            menu = new Menu(key, title, items, size);
+         } else {
+            boolean registerCommand = c.getBoolean(pre + "register_command", false);
+            List<String> args = null;
+            if (c.contains(pre + "args") && c.isList(pre + "args")) {
+               args = c.getStringList(pre + "args");
+            }
+
+            menu = new Menu(key, title, items, size, openCommands, registerCommand, args);
+            menu.setArgUsageMessage(c.getString(pre + "args_usage_message", null));
+         }
+
+         if (type != null) {
+            menu.setInventoryType(type);
+         }
+
+         if (orl != null && orl.getRequirements() != null) {
+            menu.setOpenRequirements(orl);
+         }
+
+         if (c.contains(pre + "open_commands")) {
+            ClickHandler openHandler = this.getClickHandler(c, pre + "open_commands");
+            if (openHandler != null) {
+               menu.setOpenHandler(openHandler);
+            }
+         }
+
+         if (c.contains(pre + "close_commands")) {
+            ClickHandler closeHandler = this.getClickHandler(c, pre + "close_commands");
+            if (closeHandler != null) {
+               menu.setCloseHandler(closeHandler);
+            }
+         }
+
+         int updateInterval = 10;
+         if (c.contains(pre + "update_interval")) {
+            int update = c.getInt(pre + "update_interval");
+            if (update >= 1) {
+               updateInterval = update;
+            }
+         }
+
+         menu.setUpdateInterval(updateInterval);
+      } else {
+         this.plugin.getLogger().warning("Failed to load menu items for menu: " + key);
+         this.plugin.getLogger().warning("Skipping menu: " + key);
       }
    }
 
