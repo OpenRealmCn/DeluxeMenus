@@ -52,60 +52,65 @@ the decompiled source does not preserve.
 
 ## Where the work stands
 
-Four levels. The lower two parse the class files directly rather than going
-through javap text, which is what makes the numbers trustworthy.
-
 ```
-python tools/parity_report.py               # all four levels
+python tools/parity_report.py               # four levels
 python tools/cmp_code_bytes.py --detail     # raw instruction bytes per method
+python tools/line_table_status.py --list    # per-class line tables
+python tools/line_targets.py <fqcn>         # baseline line table as a spec
 ```
 
 ```
 resources byte-identical      : 31 / 31
 classes code-identical        : 58 / 61
 classes instructions ok       : 59 / 61
+classes line tables identical :  9 / 61
 classes byte-identical        :  8 / 61
 ```
 
-`cmp_code_bytes.py` is the strongest check here: it extracts each Code
-attribute's instruction array from both class files and compares those bytes
-with nothing interpreted. 57 classes match at that level. The four that do not
-are `DeluxeMenusCommands` (one local slot), `DeluxeMenusConfig` (`d()`'s five
-extra bytes), `UpdateChecker` and `StringUtils` (pool indices inside operands —
-resolving them makes both match, which `cmp_nodebug --no-pool` confirms).
+### Byte-identical output is not reproducible
 
-So there is exactly **one real code difference in the project**: `d()`.
+This was tested rather than assumed, because it decides whether the goal is
+reachable at all.
 
-### Why the byte count stays at 8 of 61
-
-Parsing the class files explains the other 52 completely. Their constant pools
-hold the same entries in the same textual form; what differs is
-
-- LineNumberTable content, and
-- LocalVariableTable content,
-
-plus, in a handful of classes, the order pool entries were interned. All three
-describe the original source layout — which lines statements sat on, which name a
-local had, in what order the compiler first met a reference. None can be derived
-from the decompiled source, and the two that can (blank lines, a variable's name)
-were already aligned where the table shapes allow.
-
-`tools/pad_methods.py` can move a method's start line but cannot add or remove a
-table entry, and where entry counts differ it is statement boundaries that
-differ, not spacing.
-
-### What the remaining differences are, precisely
+The last 52 classes differ from the baseline in constant-pool interning order
+(their pools hold the same entries) and in debug tables. If that ordering came
+from the compiler, matching the compiler would fix it. So the same small class
+was built four ways:
 
 ```
-DeluxeMenusConfig.d()         23 vs 18 code bytes: the aload_0/getfield/pop
-                              prologue. No legal Java statement produces it.
-DeluxeMenusCommands.onCommand one local: slot 8 here, 9 upstream. Equal
-                              instruction counts; upstream's javac allocated
-                              differently after `placeholder`'s scope ended.
-Metrics                        InnerClasses lists nested classes in reverse
-                              declaration order; upstream declared them in a
-                              different order.
+javac 1.8.0_512 (in use here)   Methodref before Class
+javac 1.8.0_265 (2020-era)      Methodref before Class
+javac 11 with -source/-target 8 Methodref before Class
+Eclipse ECJ 3.26                Methodref before Class
 ```
+
+The baseline has `Class` before `Methodref` in those positions. None of the four
+produces that order, so the upstream jar is not plain javac output — it very
+likely went through a post-processing step whose configuration cannot be
+recovered from the artifact.
+
+One cause explains three separate anomalies:
+
+- the constant-pool ordering,
+- `onCommand`'s local-slot allocation (upstream keeps `menu` in slot 9 where this
+  javac reuses 8 after `placeholder`'s scope ends), and
+- `d()`'s `aload_0 / getfield / pop` prologue, which reads a field and discards
+  it — not something a Java statement produces, but a plausible optimizer
+  artifact.
+
+So byte-identical output would need the original toolchain, not the original
+source. Matching the source further cannot get there.
+
+### What can still be improved, and what it is worth
+
+Line tables are the one remaining thing that source layout controls. Nine of 61
+match today; the rest are reachable with effort, one class at a time, because the
+baseline's table is a complete per-offset specification once the code matches
+(`tools/line_targets.py` prints it, `StringUtils` was done that way).
+
+That work makes the diff smaller but cannot make it zero, for the reason above.
+It also tends to improve the source while it is being done: `StringUtils` gained
+comments explaining its two colour paths while its line numbers were aligned.
 
 ### The PlaceholderAPI overload, solved
 
