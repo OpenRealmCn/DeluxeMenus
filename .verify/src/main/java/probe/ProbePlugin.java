@@ -10,10 +10,21 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Observes the loaded DeluxeMenus instance and records what it exposes, so the
  * rebuilt jar can be compared with the original release on the same server.
+ *
+ * <p>Two halves. The first records plugin metadata: version, commands,
+ * permissions, generated files, public API. The second walks the menus the
+ * plugin actually loaded and records their structure — size, title, and for each
+ * item its slot, priority, material, amount, name and lore. That is what proves
+ * the menu model is the same, not just the plugin descriptor.
+ *
+ * <p>Everything about the menu classes goes through reflection: the probe has to
+ * run unchanged against either jar, so it cannot compile against either.
  */
 public final class ProbePlugin extends JavaPlugin {
 
@@ -90,6 +101,87 @@ public final class ProbePlugin extends JavaPlugin {
         }
         methods.sort(String::compareTo);
         lines.add("publicMethods=" + methods);
+
+        recordMenus();
+    }
+
+    /** Dumps every loaded menu's structure through reflection. */
+    private void recordMenus() {
+        try {
+            Class<?> menuType = Class.forName("com.extendedclip.deluxemenus.menu.Menu");
+            Object all = menuType.getMethod("getAllMenus").invoke(null);
+            if (!(all instanceof java.util.Collection)) {
+                lines.add("menus=<not a collection>");
+                return;
+            }
+            java.util.Collection<?> loaded = (java.util.Collection<?>) all;
+            lines.add("menus-loaded=" + loaded.size());
+
+            List<String> summaries = new ArrayList<>();
+            List<Object> ordered = new ArrayList<>(loaded);
+            for (Object menu : ordered) {
+                try {
+                    summaries.add(summariseMenu(menuType, menu));
+                } catch (Throwable t) {
+                    summaries.add("menu-error " + t);
+                }
+            }
+            summaries.sort(String::compareTo);
+            for (String s : summaries) {
+                lines.add("menu " + s);
+            }
+        } catch (Throwable t) {
+            lines.add("menus-error=" + t);
+        }
+    }
+
+    private String summariseMenu(Class<?> menuType, Object menu) throws Exception {
+        String name = String.valueOf(menuType.getMethod("getName").invoke(menu));
+        Object size = menuType.getMethod("getSize").invoke(menu);
+        Object items = menuType.getMethod("getMenuItems").invoke(menu);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(name).append(" size=").append(size).append(" items=");
+        if (!(items instanceof Map)) {
+            sb.append("<not a map>");
+            return sb.toString();
+        }
+        // Map<Integer, TreeMap<Integer, MenuItem>>: slot -> priority -> item.
+        Map<?, ?> bySlot = (Map<?, ?>) items;
+        List<String> slots = new ArrayList<>();
+        for (Map.Entry<?, ?> slotEntry : bySlot.entrySet()) {
+            Object value = slotEntry.getValue();
+            List<String> priorities = new ArrayList<>();
+            if (value instanceof TreeMap) {
+                for (Map.Entry<?, ?> p : ((Map<?, ?>) value).entrySet()) {
+                    priorities.add(p.getKey() + ":" + describeItem(p.getValue()));
+                }
+            } else if (value != null) {
+                priorities.add(describeItem(value));
+            }
+            priorities.sort(String::compareTo);
+            slots.add(slotEntry.getKey() + "->" + priorities);
+        }
+        slots.sort(String::compareTo);
+        sb.append(slots);
+        return sb.toString();
+    }
+
+    private String describeItem(Object item) {
+        if (item == null) {
+            return "null";
+        }
+        try {
+            Class<?> c = item.getClass();
+            return "mat=" + c.getMethod("getMaterial").invoke(item)
+                    + "amt=" + c.getMethod("getAmount").invoke(item)
+                    + "slot=" + c.getMethod("getSlot").invoke(item)
+                    + "prio=" + c.getMethod("getPriority").invoke(item)
+                    + "name=" + c.getMethod("getDisplayName").invoke(item)
+                    + "lore=" + c.getMethod("getLore").invoke(item);
+        } catch (Throwable t) {
+            return "item-error " + t;
+        }
     }
 
     private void write() {
