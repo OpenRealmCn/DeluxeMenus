@@ -67,6 +67,25 @@ classes line tables identical :  9 / 61
 classes byte-identical        :  8 / 61
 ```
 
+### Functional equivalence, measured on a real server
+
+`.verify` loads each jar on Paper 1.16.5 in turn and has a small probe plugin
+record what the plugin exposes. Both builds must report the same lines or
+`compare` fails.
+
+The probe records plugin metadata (version, main class, api-version, authors,
+softdepend, commands, permissions, generated files, public API methods) and then
+walks the loaded menus through reflection, recording each menu's size and each
+item's slot, priority, material, amount, display name and lore. Reflection keeps
+the probe identical for either jar.
+
+That is 18 lines today, all matching, including the menu contents:
+
+```
+menu basicsmenu size=9 items=[0->[1:mat=STONEamt=1slot=0prio=1
+    name=&aThis is a special stonelore=[&aTest1, &cTest2, &eTest3]]]
+```
+
 ### Byte-identical output is not reproducible
 
 This was tested rather than assumed, because it decides whether the goal is
